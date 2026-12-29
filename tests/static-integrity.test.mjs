@@ -89,3 +89,11 @@ test('print integrity: acclimatization inputs stay out of the printed plan', () 
   assert.match(html, /<div class="row no-print">\s*<div><label for="acclUsual"/);
   assert.match(print, /\.no-print,\s*\.math,\s*details summary,\s*\.skip,\s*\.status-row,\s*footer\s*\{\s*display:\s*none !important;/);
 });
+
+test('AI disclosure: visible in-app footer disclosure present in both languages', () => {
+  assert.match(html, /data-i18n="aiDisclosure"/, 'footer has data-i18n="aiDisclosure"');
+  assert.match(html, /AI coding tools wrote most of the code and tests under human direction\./, 'English disclosure text present in HTML');
+  const i18n = read('js/i18n.js');
+  assert.match(i18n, /aiDisclosure:\s*"AI coding tools wrote most of the code and tests under human direction\."/, 'English i18n string');
+  assert.match(i18n, /aiDisclosure:\s*"Las herramientas de codificación con IA escribieron la mayor parte del código y las pruebas bajo dirección humana\."/, 'Spanish i18n string');
+});

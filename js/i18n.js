@@ -478,6 +478,7 @@ export const STRINGS = {
     clMdCtx: "Context",
     clMdRisk: "Risk-hrs avoided",
     clRecommended: "Recommended within budget",
+    aiDisclosure: "AI coding tools wrote most of the code and tests under human direction.",
   },
   es: {
     "evaluationTitle": "Evaluación y límites del modelo",
@@ -955,6 +956,7 @@ export const STRINGS = {
     clMdCtx: "Contexto",
     clMdRisk: "Horas-riesgo evitadas",
     clRecommended: "Recomendada dentro del presupuesto",
+    aiDisclosure: "Las herramientas de codificación con IA escribieron la mayor parte del código y las pruebas bajo dirección humana.",
   },
 };
 
