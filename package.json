@@ -1,0 +1,20 @@
+{
+  "name": "heatwise",
+  "version": "1.1.0",
+  "private": true,
+  "description": "HeatWise: hour-by-hour heat-safety planner with a deterministic evaluation and failure-mode benchmark suite",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/heat.test.mjs && node tests/docs.test.mjs && node --test tests/evaluation.test.mjs tests/evaluation-dom.test.mjs tests/robustness.test.mjs tests/cooling-lab.test.mjs tests/report.test.mjs tests/url-text.test.mjs tests/cooling-dom.test.mjs tests/selftest.test.mjs tests/static-integrity.test.mjs",
+    "test:unit": "node tests/heat.test.mjs && node tests/docs.test.mjs",
+    "test:eval": "node --test tests/evaluation.test.mjs tests/evaluation-dom.test.mjs",
+    "test:lab": "node --test tests/cooling-lab.test.mjs tests/report.test.mjs tests/url-text.test.mjs tests/cooling-dom.test.mjs tests/selftest.test.mjs",
+    "eval": "node scripts/run-evaluation.mjs",
+    "eval:check": "node scripts/run-evaluation.mjs --check",
+    "eval:json": "node scripts/run-evaluation.mjs --json"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}

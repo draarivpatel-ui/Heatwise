@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-a28cLgVGQgY1LEAxWZWWUyj+Dgx8xfd0/5f6arexBU4='; style-src 'self'; img-src 'self' data: https:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <title>HeatWise - plan outdoor practice and work around the heat</title>
+  <meta name="description" content="HeatWise turns a free weather forecast into an hour-by-hour heat-safety plan for student athletes, marching band, coaches and outdoor workers, using AIA (Arizona) WBGT activity zones and OSHA/NIOSH heat-stress limits." />
+  <meta name="theme-color" content="#7c2d12" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="HeatWise: plan outdoor practice and work around the heat" />
+  <meta property="og:description" content="An hour-by-hour heat-safety plan from a free forecast, using AIA (Arizona) WBGT activity zones or OSHA/NIOSH limits. English and Spanish, free, no account." />
+  <meta property="og:url" content="https://aariv.xyz/Heatwise/" />
+  <meta property="og:image" content="https://aariv.xyz/Heatwise/docs/og-preview.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="HeatWise preview card with an hour-by-hour heat chart, black flag warning, safest morning window and water plan." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="HeatWise: plan outdoor practice and work around the heat" />
+  <meta name="twitter:description" content="An hour-by-hour heat-safety plan from a free forecast, using AIA (Arizona) WBGT activity zones or OSHA/NIOSH limits. English and Spanish, free, no account." />
+  <meta name="twitter:image" content="https://aariv.xyz/Heatwise/docs/og-preview.png" />
+  <meta name="twitter:image:alt" content="HeatWise preview card with an hour-by-hour heat chart, black flag warning, safest morning window and water plan." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23b03a0a'/%3E%3Crect x='13' y='5' width='6' height='15' rx='3' fill='%23fff'/%3E%3Ccircle cx='16' cy='22' r='5' fill='%23fff'/%3E%3C/svg%3E" />
+  <script>/* Spanish visitors: keep the English HTML from flashing before js/app.js swaps in Spanish (styles.css reveals after 3 s regardless). Mirrors readUrl() in js/app.js. */
+  (function () { try { var q = new URLSearchParams(location.search), l = q.get("lang");
+    var es = q.has("lang") ? l === "es" : (navigator.language || "").toLowerCase().indexOf("es") === 0;
+    if (es) { document.documentElement.lang = "es"; document.documentElement.classList.add("i18n-wait"); } } catch (e) {} })();</script>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="modulepreload" href="js/app.js" />
+  <link rel="modulepreload" href="js/i18n.js" />
+  <link rel="modulepreload" href="js/heat.js" />
+  <link rel="modulepreload" href="js/plan.js" />
+  <link rel="modulepreload" href="js/forecast.js" />
+  <link rel="modulepreload" href="js/places.js" />
+  <link rel="modulepreload" href="js/validation-ui.js" />
+  <link rel="modulepreload" href="js/validation.js" />
+  <link rel="modulepreload" href="js/evaluation.js" />
+  <link rel="modulepreload" href="js/evaluation-ui.js" />
+  <link rel="modulepreload" href="js/cooling-lab.js" />
+  <link rel="modulepreload" href="js/cooling-lab-ui.js" />
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div>
+        <h1>HeatWise</h1>
+        <p class="tagline" data-i18n="tagline">Plan outdoor practice and work around the heat, hour by hour.</p>
+        <p class="problem" data-i18n="problem">Student athletes and outdoor workers are at risk of heat illness because hourly heat risk is hard to read; HeatWise computes WBGT, the safest practice or work window, water needs and acclimatization from a forecast.</p>
+        <p class="toplink"><a href="#validation" data-i18n="validationLink">Validation: HeatWise vs the National Weather Service ↓</a></p>
+      </div>
+      <div class="lang" role="group" aria-label="Language / Idioma">
+        <button type="button" data-lang="en" aria-pressed="true" lang="en" aria-label="EN, English">EN</button>
+        <button type="button" data-lang="es" aria-pressed="false" lang="es" aria-label="ES, Español">ES</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="main" tabindex="-1">
+    <div class="replay-cta">
+      <div class="judge-actions">
+        <button type="button" id="judgeDemoBtn" class="replay-btn judge-demo-btn" data-i18n="judgeDemoBtn">Run 30s Judge Demo</button>
+        <button type="button" id="replayBtn" class="replay-btn" data-i18n="replayBtn">Replay Phoenix's record day (Jun 26, 1990)</button>
+      </div>
+      <p class="small" id="replayHint" data-i18n="replayHint">One click loads Phoenix's 122°F record day and runs the real WBGT, safest-window, water and acclimatization engine, then fills the live proof card with computed numbers. A historical replay, not a forecast.</p>
+      <aside id="judgeProof" class="judge-proof" aria-live="polite" aria-atomic="true" aria-labelledby="judgeProofTitle">
+        <h2 id="judgeProofTitle" data-i18n="judgeProofTitle">Live proof from the real engine</h2>
+        <p id="judgeProofStatus" data-i18n="judgeProofIdle">Press Run 30s Judge Demo to compute the record-day replay.</p>
+        <dl class="stats judge-proof-stats" id="judgeProofStats" hidden></dl>
+        <p id="judgeProofNote" class="small muted" hidden></p>
+      </aside>
+    </div>
+    <form id="planForm" class="grid2" autocomplete="off" novalidate>
+      <section class="card" aria-labelledby="whereTitle">
+        <h2 id="whereTitle" data-i18n="whereTitle">1. Where</h2>
+        <label for="place" data-i18n="placeLabel">City or ZIP code</label>
+        <div class="row nowrap">
+          <input id="place" type="search" inputmode="search" enterkeyhint="search" data-i18n-placeholder="searchPlaceholder" aria-describedby="placeLabel" placeholder="e.g. Phoenix or 85004" />
+          <button type="button" id="searchBtn" data-i18n="search">Search</button>
+        </div>
+        <ul id="placeResults" class="results" hidden></ul>
+        <div class="row">
+          <button type="button" id="geoBtn" class="ghost" data-i18n="useLocation">Use my location</button>
+          <button type="button" id="sampleBtn" class="ghost" data-i18n="trySample">Try a sample hot day</button>
+        </div>
+        <p id="placeLabel" class="place-label" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="whoTitle">
+        <h2 id="whoTitle" data-i18n="whoTitle">2. What and who</h2>
+        <label for="preset" data-i18n="activity">Activity</label>
+        <select id="preset"></select>
+
+        <label for="guideline" data-i18n="guideline">Safety guideline</label>
+        <select id="guideline">
+          <option value="aia" data-i18n="gl_aia">AIA (Arizona): sports &amp; band</option>
+          <option value="osha" data-i18n="gl_osha">Work: OSHA/NIOSH limits</option>
+        </select>
+
+        <div id="aiaFields">
+          <p id="aiaHint" class="hint" data-i18n="aiaHint">AIA's Article 43 puts Arizona in WBGT Region 3 and requires a reading on the playing surface every 30 minutes during practice. If you're not sure, check your school's heat plan.</p>
+        </div>
+
+        <div id="oshaFields" hidden>
+          <label for="workload" data-i18n="workload">Workload (OSHA category)</label>
+          <select id="workload">
+            <option value="light" data-i18n="wl_light">Light - sitting/standing, slow walking</option>
+            <option value="moderate" data-i18n="wl_moderate">Moderate - steady walking, raking, light carts</option>
+            <option value="heavy" data-i18n="wl_heavy">Heavy - carrying loads, shoveling, roofing, landscaping</option>
+            <option value="veryHeavy" data-i18n="wl_veryHeavy">Very heavy - near-max pace, fitness training, climbing</option>
+          </select>
+          <label class="check"><input id="acclimatized" type="checkbox" /> <span data-i18n="acclimatized">Acclimatized (doing this in the heat for 1 to 2+ weeks)</span></label>
+          <label for="clothing" data-i18n="clothing">Clothing</label>
+          <select id="clothing">
+            <option value="work" data-i18n="cl_work">Normal work or athletic clothes</option>
+            <option value="cloth" data-i18n="cl_cloth">Cloth coveralls (+0 °C)</option>
+            <option value="sms" data-i18n="cl_sms">SMS coveralls (+0.5 °C)</option>
+            <option value="polyolefin" data-i18n="cl_polyolefin">Polyolefin coveralls (+1 °C)</option>
+            <option value="double" data-i18n="cl_double">Double-layer cloth (+3 °C)</option>
+            <option value="vapor" data-i18n="cl_vapor">Vapor-barrier coveralls (+11 °C)</option>
+          </select>
+        </div>
+
+        <div class="row three">
+          <div><label for="duration" data-i18n="duration">How long (hours)</label><input id="duration" type="number" inputmode="numeric" min="1" max="12" step="1" value="2" /></div>
+          <div><label for="earliest" data-i18n="earliest">Earliest start</label><select id="earliest"></select></div>
+          <div><label for="latest" data-i18n="latest">Finish by</label><select id="latest"></select></div>
+        </div>
+        <button type="submit" class="primary" data-i18n="planBtn">Build my heat plan</button>
+      </section>
+    </form>
+
+    <div class="status-row">
+      <p id="status" class="status" role="status" aria-live="polite" tabindex="-1"></p>
+      <button type="button" id="retryBtn" class="ghost" data-i18n="retry" hidden>Try again</button>
+      <button type="button" id="refreshBtn" class="ghost" data-i18n="refreshNow" hidden>Refresh now</button>
+    </div>
+
+    <section id="results" tabindex="-1" aria-labelledby="resultsTitle" hidden>
+      <h2 id="resultsTitle" data-i18n="resultsTitle">3. Your heat plan</h2>
+      <p id="sampleBanner" class="banner" data-i18n="sampleBanner" hidden>This is a SYNTHETIC sample day (not a real forecast), so you can see how HeatWise works.</p>
+      <p id="replayBanner" class="banner replay" data-i18n="replayBanner" hidden>HISTORICAL REPLAY, not a forecast: Phoenix Sky Harbor International Airport (KPHX) on Tuesday, June 26, 1990, when it reached 122°F, Phoenix's all-time record high. Built from that day's archived hourly weather reports.</p>
+      <p id="forecastMeta" class="muted small"></p>
+      <p id="printSummary" class="print-only small"></p>
+
+      <div class="grid2">
+        <article class="card risk-card" id="nowCard" aria-labelledby="nowTitle">
+          <h3 id="nowTitle" data-i18n="nowTitle">This hour</h3>
+          <div class="big" id="nowRisk"></div>
+          <dl class="stats" id="nowStats"></dl>
+          <p id="nowAdvice" class="advice"></p>
+        </article>
+        <article class="card risk-card" id="bestCard" aria-labelledby="bestTitle">
+          <h3 id="bestTitle" data-i18n="bestTitle">Safest window</h3>
+          <div class="big" id="bestTime"></div>
+          <dl class="stats" id="bestStats"></dl>
+          <p id="bestAdvice" class="advice"></p>
+          <p id="bestWarn" class="warn-line" hidden></p>
+        </article>
+      </div>
+      <!-- The answer comes first on a phone; where the numbers came from and what WBGT means follow it. -->
+      <p id="forecastSource" class="small source-line"></p>
+      <p id="wbgtHelp" class="small muted" data-i18n="wbgtHelp">WBGT (wet-bulb globe temperature) is the heat-stress number that AIA activity zones and OSHA/NIOSH limits use. It counts sun, wind and humidity, so it reads higher than the air temperature on a sunny day.</p>
+      <p id="aiaNote" class="note small" data-i18n="aiaPlanningNote" hidden>Planning only: AIA requires a WBGT reading on the playing surface every 30 minutes during practice whenever it is over 80 °F, with the activity modifications above.</p>
+
+      <article class="card" aria-labelledby="chartTitle">
+        <h3 id="chartTitle" data-i18n="chartTitle">Next 48 hours</h3>
+        <div id="chart" class="chart" role="img"></div>
+        <ul id="legend" class="legend small"></ul>
+        <details>
+          <summary data-i18n="tableToggle">Show hour-by-hour table</summary>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="chartTitle"><table id="hourTable"></table></div>
+          <p id="nightNote" class="muted small" data-i18n="nightNote" hidden>* simple estimate at night/cloud: likely reads high (safer side)</p>
+        </details>
+      </article>
+
+      <div class="grid2">
+        <article class="card" aria-labelledby="waterTitle">
+          <h3 id="waterTitle" data-i18n="waterTitle">Water plan</h3>
+          <ul id="waterList"></ul>
+        </article>
+        <article class="card" aria-labelledby="acclTitle">
+          <h3 id="acclTitle" data-i18n="acclTitle">Acclimatization planner</h3>
+          <p class="small" data-i18n="acclIntro">New to the heat this season? NIOSH says build up time in the heat over 7 to 14 days.</p>
+          <p id="acclAthlete" class="small muted" data-i18n="acclAthlete" hidden>This is NIOSH's worker schedule; athletes should also follow their school's acclimatization rules.</p>
+          <div class="row no-print">
+            <div><label for="acclUsual" data-i18n="acclUsual">Usual session (minutes)</label><input id="acclUsual" type="number" inputmode="numeric" min="10" max="720" step="10" value="120" /></div>
+            <label class="check"><input id="acclNew" type="checkbox" checked /> <span data-i18n="acclNew">First time doing this in the heat</span></label>
+          </div>
+          <ol id="acclList" class="accl"></ol>
+        </article>
+      </div>
+
+      <article class="card warn" aria-labelledby="signsTitle">
+        <h3 id="signsTitle" data-i18n="signsTitle">Warning signs &amp; first aid</h3>
+        <ul>
+          <li data-i18n="signsStroke">Heat stroke: confusion, slurred speech, passing out, seizures, hot dry skin or heavy sweating, very high body temperature (above 103 °F). CALL 911 and cool them with ice or cold water until help arrives. Don't give them anything to drink.</li>
+          <li data-i18n="signsExh">Heat exhaustion: dizziness, nausea or vomiting, heavy sweating, weakness, thirst. Move them to shade or A/C, loosen their clothes, cool them with cold wet cloths, and give sips of water. Stay with them. Get medical help right away if they vomit, get worse, or aren't better within 1 hour.</li>
+          <li data-i18n="signsCramps">Heat cramps: muscle spasms or pain, often in the legs, arms or stomach. Stop, rest somewhere cool and sip water. Get medical help if cramps last more than 1 hour.</li>
+          <li data-i18n="signsCool">Fastest cooling: put the person in cold water or an ice bath (OSHA calls this the best method).</li>
+        </ul>
+        <p><strong data-i18n="signsRule">When in doubt, cool them and call 911. Never leave someone with heat illness alone.</strong></p>
+      </article>
+
+      <article class="card coach" id="coachCard" aria-labelledby="coachTitle">
+        <h3 id="coachTitle" data-i18n="coachTitle">One-page coach plan</h3>
+        <p class="small" data-i18n="coachIntro">Print it for the clipboard or send it to parents and staff. Pick the day and the language; “Both” prints an English page and a Spanish page.</p>
+        <div class="row coach-controls no-print">
+          <div><label for="planDay" data-i18n="planDayLabel">Day</label><select id="planDay"></select></div>
+          <div><label for="sheetLang" data-i18n="sheetLangLabel">Plan language</label><select id="sheetLang">
+            <option value="en" data-i18n="lang_en">English</option>
+            <option value="es" data-i18n="lang_es">Spanish (Español)</option>
+            <option value="both" data-i18n="sheetLangBoth">Both (English + Spanish)</option>
+          </select></div>
+        </div>
+        <div class="row no-print">
+          <button type="button" id="coachPrintBtn" data-i18n="coachPrint">Print / save this plan (PDF)</button>
+          <button type="button" id="coachShareBtn" class="ghost" data-i18n="coachShare">Share plan as text</button>
+        </div>
+        <div id="coachSheet" class="coach-sheets"></div>
+      </article>
+
+      <div class="row actions no-print">
+        <button type="button" id="shareBtn" class="ghost" data-i18n="shareBtn">Copy link to this plan</button>
+        <button type="button" id="printBtn" class="ghost" data-i18n="printBtn">Print / save PDF</button>
+      </div>
+    </section>
+
+    <section class="card lab" id="coolingLab" aria-labelledby="clTitle">
+      <h2 id="clTitle" data-i18n="clTitle">Urban cooling lab</h2>
+      <p class="small" id="clIntro" data-i18n="clIntro">Pick a brutal summer day, then compare what five cooling interventions do to the same hour-by-hour physics the planner uses.</p>
+      <p class="note small" id="clModelNote" data-i18n="clModelNote">Planning model with disclosed unit rates; not measured city data and not medical advice.</p>
+      <div id="clBody">
+        <div id="clControls"></div>
+        <div id="clResults"></div>
+        <div id="clShare"></div>
+        <noscript><p class="small">The cooling lab needs JavaScript. All of it runs offline in your browser, like the rest of HeatWise.</p></noscript>
+      </div>
+    </section>
+
+    <section class="card math" aria-labelledby="mathTitle">
+      <h2 id="mathTitle" data-i18n="mathTitle">How the math works</h2>
+      <div data-show-lang="en">
+      <ol>
+        <li><b>Forecast:</b> for U.S. places, hourly air temperature, humidity and wind come from the <b>National Weather Service</b> gridded forecast (api.weather.gov, the same grid behind the NWS heat index and WBGT forecasts); sunshine (solar radiation) and pressure come from Open-Meteo, because the NWS grid has none. Outside the U.S., or if the NWS does not answer, every input comes from Open-Meteo. Both are free with no key, and the plan says which source it used.</li>
+        <li><b>WBGT in the sun</b> (wet-bulb globe temperature, the heat-stress index used by OSHA, NIOSH, the military and the AIA) is estimated with the <b>Liljegren et al. (2008)</b> physics model: it solves the heat balance of a black globe and a wet wick using the sun's angle, sunshine, wind, humidity and temperature, then WBGT = 0.7·T<sub>nwb</sub> + 0.2·T<sub>g</sub> + 0.1·T<sub>a</sub>. HeatWise's JavaScript port is tested against the open-source reference implementation (pywbgt) to within 0.05 °C. If sun or wind data are missing it falls back to the simpler Bureau of Meteorology formula <code>WBGT ≈ 0.567·T + 0.393·e + 3.94</code>.</li>
+        <li><b>AIA mode (Arizona athletics):</b> the WBGT is compared with the AIA Article 43 activity zones (Arizona Region 3: green &lt; 82.0 °F, yellow 82.0 to 86.9, orange 87.0 to 90.0, red 90.1 to 91.9, black 92.0 and above), and HeatWise shows the AIA practice limits for each zone (orange: 2 h max, red: 1 h max, black: no outdoor workouts).</li>
+        <li><b>Work mode:</b> effective WBGT = WBGT + clothing factor (OSHA/NIOSH: 0 to +11 °C), compared with the OSHA/NIOSH limit for the workload: light 28/30 °C, moderate 25/28, heavy 23/26, very heavy 21/25 (unacclimatized/acclimatized). HeatWise's ±2 °C bands around that limit are its own design choice.</li>
+        <li><b>Safest window:</b> among every run of consecutive allowed hours, pick the one whose worst hour is coolest (a minimax problem), solved in O(n) with a sliding-window maximum.</li>
+        <li><b>Heat index</b> (shade, shown for familiarity) uses the NWS Rothfusz regression.</li>
+      </ol>
+      </div>
+      <div data-show-lang="es" hidden>
+      <ol>
+        <li><b>Pronóstico:</b> en lugares de EE. UU., la temperatura del aire, la humedad y el viento por hora vienen del pronóstico en cuadrícula del <b>Servicio Meteorológico Nacional</b> (api.weather.gov, la misma cuadrícula de los pronósticos de índice de calor y WBGT del NWS); el sol (radiación solar) y la presión vienen de Open-Meteo, porque la cuadrícula del NWS no los trae. Fuera de EE. UU., o si el NWS no responde, todo viene de Open-Meteo. Ambos son gratis y sin clave, y el plan dice qué fuente usó.</li>
+        <li><b>WBGT al sol</b> (temperatura de globo y bulbo húmedo, el índice de estrés por calor que usan OSHA, NIOSH, el ejército y la AIA) se estima con el modelo físico de <b>Liljegren et al. (2008)</b>: resuelve el balance de calor de un globo negro y una mecha mojada con el ángulo del sol, la radiación, el viento, la humedad y la temperatura; luego WBGT = 0.7·T<sub>nwb</sub> + 0.2·T<sub>g</sub> + 0.1·T<sub>a</sub>. La versión en JavaScript de HeatWise se compara en pruebas con la implementación de referencia de código abierto (pywbgt), con una diferencia menor a 0.05 °C. Si faltan datos de sol o viento, usa la fórmula simple de la Oficina de Meteorología de Australia <code>WBGT ≈ 0.567·T + 0.393·e + 3.94</code>.</li>
+        <li><b>Modo AIA (atletismo de Arizona):</b> el WBGT se compara con las zonas de actividad del Artículo 43 de la AIA (Región 3 de Arizona: verde &lt; 82.0 °F, amarilla 82.0 a 86.9, naranja 87.0 a 90.0, roja 90.1 a 91.9, negra 92.0 o más), y HeatWise muestra los límites de práctica de la AIA para cada zona (naranja: máx. 2 h, roja: máx. 1 h, negra: no entrenar al aire libre).</li>
+        <li><b>Modo trabajo:</b> WBGT efectivo = WBGT + factor de ropa (OSHA/NIOSH: de 0 a +11 °C), comparado con el límite OSHA/NIOSH para la carga de trabajo: ligera 28/30 °C, moderada 25/28, pesada 23/26, muy pesada 21/25 (no aclimatado/aclimatado). Las bandas de ±2 °C alrededor del límite son una decisión de diseño de HeatWise.</li>
+        <li><b>Horario más seguro:</b> entre todos los bloques de horas seguidas permitidas, elige el que tiene la peor hora más fresca (un problema minimax), resuelto en O(n) con un máximo de ventana deslizante.</li>
+        <li><b>Índice de calor</b> (a la sombra, como referencia) usa la regresión de Rothfusz del NWS.</li>
+      </ol>
+      </div>
+      <p class="small"><span data-i18n="sourcesLabel">Sources: </span>
+        <a href="https://aiaonline.org/files/18079/article-43-sports-medicine.pdf" target="_blank" rel="noopener">AIA Article 43 Sports Medicine (WBGT activity zones)</a> ·
+        <a href="https://www.osha.gov/heat-exposure/hazards" target="_blank" rel="noopener">OSHA Heat Hazard Recognition</a> ·
+        <a href="https://www.cdc.gov/niosh/heat-stress/recommendations/index.html" target="_blank" rel="noopener">NIOSH Workplace Recommendations</a> ·
+        <a href="https://www.osha.gov/heat-exposure/illness-first-aid" target="_blank" rel="noopener">OSHA First Aid</a> ·
+        <a href="https://www.weather.gov/safety/heat-illness" target="_blank" rel="noopener">NWS Heat Cramps, Exhaustion, Stroke</a> ·
+        <a href="https://doi.org/10.1080/15459620802310770" target="_blank" rel="noopener">Liljegren et al. 2008</a> ·
+        <a href="https://www.bom.gov.au/info/thermal_stress/" target="_blank" rel="noopener">BoM Thermal Stress</a> ·
+        <a href="https://www.wpc.ncep.noaa.gov/html/heatindex_equation.shtml" target="_blank" rel="noopener">NWS Heat Index</a> ·
+        <a href="https://www.weather.gov/documentation/services-web-api" target="_blank" rel="noopener">NWS API (api.weather.gov)</a> ·
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0)</p>
+      <p class="small muted" data-i18n="disclaimer">HeatWise is a planning and screening tool, not medical advice. Forecasts are not on-site measurements; OSHA recommends a WBGT meter at the site for the most accurate assessment.</p>
+    </section>
+
+    <section class="card validation" id="validation" aria-labelledby="validationTitle">
+      <h2 id="validationTitle">Validation: does HeatWise agree with the reference sources?</h2>
+      <div id="validationBody" aria-live="polite"><noscript><p>The validation study needs JavaScript. The full write-up, with the same numbers, is in the README on GitHub.</p></noscript></div>
+    </section>
+
+    <section class="card evaluation" id="evaluation" aria-labelledby="evaluationTitle">
+      <h2 id="evaluationTitle" data-i18n="evaluationTitle">Evaluation &amp; Failure-Mode Benchmark</h2>
+      <p class="small" id="evaluationIntro" data-i18n="evaluationIntro">A deterministic benchmark recomputed live in your browser from a frozen, hand-labeled synthetic corpus. Every number comes from the same functions the planner uses.</p>
+      <div class="row no-print">
+        <button type="button" id="evalToggleBtn" data-i18n="evalShow" class="ghost" aria-expanded="false" aria-controls="evaluationBody">Show evaluation report</button>
+        <button type="button" id="evalRunBtn" data-i18n="evalRun" class="ghost">Run benchmark again</button>
+      </div>
+      <div id="evaluationBody" aria-live="polite" hidden>
+        <div id="evalViews" class="eval-tablist" role="tablist" aria-label="Evaluation report views">
+          <button type="button" role="tab" class="eval-tab is-active" id="evalTabMetrics" data-i18n="evalTabMetrics" data-eval-tab="metrics" aria-selected="true" aria-controls="evalPanelMetrics">Metrics</button>
+          <button type="button" role="tab" class="eval-tab" id="evalTabBaseline" data-i18n="evalTabBaseline" data-eval-tab="baseline" aria-selected="false" aria-controls="evalPanelBaseline" tabindex="-1">Baseline</button>
+          <button type="button" role="tab" class="eval-tab" id="evalTabFailures" data-i18n="evalTabFailures" data-eval-tab="failures" aria-selected="false" aria-controls="evalPanelFailures" tabindex="-1">Failure conditions</button>
+          <button type="button" role="tab" class="eval-tab" id="evalTabCases" data-i18n="evalTabCases" data-eval-tab="cases" aria-selected="false" aria-controls="evalPanelCases" tabindex="-1">Case detail</button>
+          <button type="button" role="tab" class="eval-tab" id="evalTabGuardrails" data-i18n="evalTabGuardrails" data-eval-tab="guardrails" aria-selected="false" aria-controls="evalPanelGuardrails" tabindex="-1">Guardrails</button>
+        </div>
+        <div id="evalPanelMetrics" class="eval-panel" role="tabpanel" aria-labelledby="evalTabMetrics" tabindex="0">
+          <div id="evalMetricsGrid" class="eval-metrics-grid"></div>
+          <h3 id="evalHiTitle" data-i18n="evalHiTitle">Heat index vs published NWS chart cells</h3>
+          <div id="evalHiRegion" class="table-wrap" tabindex="0" role="region" aria-label="Heat index chart agreement"><table id="evalHiTable"></table></div>
+        </div>
+        <div id="evalPanelBaseline" class="eval-panel" role="tabpanel" aria-labelledby="evalTabBaseline" tabindex="0" hidden><div id="evalBaselineBody"></div></div>
+        <div id="evalPanelFailures" class="eval-panel" role="tabpanel" aria-labelledby="evalTabFailures" tabindex="0" hidden><div id="evalFailuresBody"></div></div>
+        <div id="evalPanelCases" class="eval-panel" role="tabpanel" aria-labelledby="evalTabCases" tabindex="0" hidden>
+          <div id="evalCaseRegion" class="table-wrap" tabindex="0" role="region" aria-label="Labeled case detail"><table id="evalCaseTable"></table></div>
+        </div>
+        <div id="evalPanelGuardrails" class="eval-panel" role="tabpanel" aria-labelledby="evalTabGuardrails" tabindex="0" hidden><div id="evalGuardrailsBody"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap muted small">HeatWise · free, open source (MIT) · <a href="https://github.com/draarivpatel-ui/Heatwise">source and archived validation data</a></footer>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

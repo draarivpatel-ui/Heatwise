@@ -1,0 +1,402 @@
+{
+ "_note": "Real Open-Meteo Geocoding answers (count=10, language=en), fetched 2026-12-29, trimmed to the fields places.js reads.",
+ "Bluefield": [
+  {
+   "name": "Bluefields",
+   "latitude": 12.01292,
+   "longitude": -83.76449,
+   "admin1": "South Caribbean Coast",
+   "country": "Nicaragua",
+   "country_code": "NI",
+   "population": 44373
+  },
+  {
+   "name": "Bluefield",
+   "latitude": 37.26984,
+   "longitude": -81.22232,
+   "admin1": "West Virginia",
+   "admin2": "Mercer",
+   "country": "United States",
+   "country_code": "US",
+   "population": 10323
+  },
+  {
+   "name": "Bluefield",
+   "latitude": 37.25262,
+   "longitude": -81.27121,
+   "admin1": "Virginia",
+   "admin2": "Tazewell",
+   "country": "United States",
+   "country_code": "US",
+   "population": 5279
+  },
+  {
+   "name": "Bluefield",
+   "latitude": 27.20005,
+   "longitude": -80.58728,
+   "admin1": "Florida",
+   "admin2": "Martin",
+   "country": "United States",
+   "country_code": "US"
+  },
+  {
+   "name": "Bluefield",
+   "latitude": 34.52489,
+   "longitude": -78.60196,
+   "admin1": "North Carolina",
+   "admin2": "Bladen",
+   "country": "United States",
+   "country_code": "US"
+  },
+  {
+   "name": "Bluefield",
+   "latitude": 35.9384,
+   "longitude": -86.55555,
+   "admin1": "Tennessee",
+   "admin2": "Rutherford",
+   "country": "United States",
+   "country_code": "US"
+  },
+  {
+   "name": "Bluefields",
+   "latitude": 18.16602,
+   "longitude": -78.02702,
+   "admin1": "Westmoreland",
+   "admin2": "Bluefields",
+   "country": "Jamaica",
+   "country_code": "JM",
+   "population": 2828
+  },
+  {
+   "name": "Bluefields",
+   "latitude": 18.37618,
+   "longitude": -77.34,
+   "admin1": "Saint Ann Parish",
+   "admin2": "Browns Town",
+   "country": "Jamaica",
+   "country_code": "JM"
+  },
+  {
+   "name": "Bluefields Bluff",
+   "latitude": 11.9947,
+   "longitude": -83.69038,
+   "admin1": "South Caribbean Coast",
+   "country": "Nicaragua",
+   "country_code": "NI"
+  },
+  {
+   "name": "Bluefield Range",
+   "latitude": 17.23053,
+   "longitude": -88.08542,
+   "admin1": "Belize District",
+   "country": "Belize",
+   "country_code": "BZ"
+  }
+ ],
+ "Charleston": [
+  {
+   "name": "Charleston",
+   "latitude": 32.77632,
+   "longitude": -79.93275,
+   "admin1": "South Carolina",
+   "admin2": "Charleston County",
+   "country": "United States",
+   "country_code": "US",
+   "population": 132609
+  },
+  {
+   "name": "Charleston",
+   "latitude": 38.34982,
+   "longitude": -81.63262,
+   "admin1": "West Virginia",
+   "admin2": "Kanawha County",
+   "country": "United States",
+   "country_code": "US",
+   "population": 46838
+  },
+  {
+   "name": "Charleston",
+   "latitude": 39.49615,
+   "longitude": -88.17615,
+   "admin1": "Illinois",
+   "admin2": "Coles",
+   "country": "United States",
+   "country_code": "US",
+   "population": 21196
+  },
+  {
+   "name": "Charleston",
+   "latitude": 36.92089,
+   "longitude": -89.35063,
+   "admin1": "Missouri",
+   "admin2": "Mississippi",
+   "country": "United States",
+   "country_code": "US",
+   "population": 5815
+  },
+  {
+   "name": "Charleston",
+   "latitude": 35.29704,
+   "longitude": -94.03632,
+   "admin1": "Arkansas",
+   "admin2": "Franklin",
+   "country": "United States",
+   "country_code": "US",
+   "population": 2483
+  },
+  {
+   "name": "Charleston",
+   "latitude": 34.00678,
+   "longitude": -90.05676,
+   "admin1": "Mississippi",
+   "admin2": "Tallahatchie County",
+   "country": "United States",
+   "country_code": "US",
+   "population": 2048
+  },
+  {
+   "name": "Charleston",
+   "latitude": 45.08506,
+   "longitude": -69.04059,
+   "admin1": "Maine",
+   "admin2": "Penobscot",
+   "country": "United States",
+   "country_code": "US",
+   "population": 1452
+  },
+  {
+   "name": "Charleston",
+   "latitude": 35.2873,
+   "longitude": -84.75827,
+   "admin1": "Tennessee",
+   "admin2": "Bradley",
+   "country": "United States",
+   "country_code": "US",
+   "population": 676
+  },
+  {
+   "name": "Charleston",
+   "latitude": -34.91667,
+   "longitude": 138.9,
+   "admin1": "South Australia",
+   "admin2": "Adelaide Hills",
+   "country": "Australia",
+   "country_code": "AU",
+   "population": 530
+  },
+  {
+   "name": "Charleston",
+   "latitude": 40.46634,
+   "longitude": -111.46991,
+   "admin1": "Utah",
+   "admin2": "Wasatch",
+   "country": "United States",
+   "country_code": "US",
+   "population": 467
+  }
+ ],
+ "Salem": [
+  {
+   "name": "Salem",
+   "latitude": 11.65376,
+   "longitude": 78.15538,
+   "admin1": "Tamil Nadu",
+   "admin2": "Salem district",
+   "country": "India",
+   "country_code": "IN",
+   "population": 917414
+  },
+  {
+   "name": "Salem",
+   "latitude": 44.9429,
+   "longitude": -123.0351,
+   "admin1": "Oregon",
+   "admin2": "Marion",
+   "country": "United States",
+   "country_code": "US",
+   "population": 175535
+  },
+  {
+   "name": "Salem",
+   "latitude": 37.29347,
+   "longitude": -80.05476,
+   "admin1": "Virginia",
+   "admin2": "Salem",
+   "country": "United States",
+   "country_code": "US",
+   "population": 25432
+  },
+  {
+   "name": "Salem",
+   "latitude": 38.62699,
+   "longitude": -88.94562,
+   "admin1": "Illinois",
+   "admin2": "Marion",
+   "country": "United States",
+   "country_code": "US",
+   "population": 7287
+  },
+  {
+   "name": "Salem",
+   "latitude": 38.60561,
+   "longitude": -86.10109,
+   "admin1": "Indiana",
+   "admin2": "Washington",
+   "country": "United States",
+   "country_code": "US",
+   "population": 6217
+  },
+  {
+   "name": "Salem",
+   "latitude": 37.6456,
+   "longitude": -91.53598,
+   "admin1": "Missouri",
+   "admin2": "Dent",
+   "country": "United States",
+   "country_code": "US",
+   "population": 4992
+  },
+  {
+   "name": "Salem",
+   "latitude": 39.57178,
+   "longitude": -75.46714,
+   "admin1": "New Jersey",
+   "admin2": "Salem",
+   "country": "United States",
+   "country_code": "US",
+   "population": 4894
+  },
+  {
+   "name": "Salem",
+   "latitude": 36.37118,
+   "longitude": -91.82265,
+   "admin1": "Arkansas",
+   "admin2": "Fulton",
+   "country": "United States",
+   "country_code": "US",
+   "population": 1634
+  },
+  {
+   "name": "Salem",
+   "latitude": 43.72415,
+   "longitude": -97.38895,
+   "admin1": "South Dakota",
+   "admin2": "McCook",
+   "country": "United States",
+   "country_code": "US",
+   "population": 1325
+  },
+  {
+   "name": "Salem",
+   "latitude": 42.51977,
+   "longitude": -70.89552,
+   "admin1": "Massachusetts",
+   "admin2": "Essex",
+   "country": "United States",
+   "country_code": "US",
+   "population": 42869
+  }
+ ],
+ "Auburn": [
+  {
+   "name": "Auburn",
+   "latitude": 42.93173,
+   "longitude": -76.56605,
+   "admin1": "New York",
+   "admin2": "Cayuga",
+   "country": "United States",
+   "country_code": "US",
+   "population": 26985
+  },
+  {
+   "name": "Auburn",
+   "latitude": 44.09785,
+   "longitude": -70.23117,
+   "admin1": "Maine",
+   "admin2": "Androscoggin",
+   "country": "United States",
+   "country_code": "US",
+   "population": 22871
+  },
+  {
+   "name": "Auburn",
+   "latitude": 38.89657,
+   "longitude": -121.07689,
+   "admin1": "California",
+   "admin2": "Placer",
+   "country": "United States",
+   "country_code": "US",
+   "population": 13776
+  },
+  {
+   "name": "Auburn",
+   "latitude": 41.36699,
+   "longitude": -85.05886,
+   "admin1": "Indiana",
+   "admin2": "DeKalb County",
+   "country": "United States",
+   "country_code": "US",
+   "population": 12979
+  },
+  {
+   "name": "Auburn",
+   "latitude": 40.39278,
+   "longitude": -95.83889,
+   "admin1": "Nebraska",
+   "admin2": "Nemaha",
+   "country": "United States",
+   "country_code": "US",
+   "population": 3339
+  },
+  {
+   "name": "Auburn",
+   "latitude": 47.30732,
+   "longitude": -122.22845,
+   "admin1": "Washington",
+   "admin2": "King",
+   "country": "United States",
+   "country_code": "US",
+   "population": 77006
+  },
+  {
+   "name": "Auburn",
+   "latitude": 32.60986,
+   "longitude": -85.48078,
+   "admin1": "Alabama",
+   "admin2": "Lee",
+   "country": "United States",
+   "country_code": "US",
+   "population": 62059
+  },
+  {
+   "name": "Auburn",
+   "latitude": 42.19454,
+   "longitude": -71.83563,
+   "admin1": "Massachusetts",
+   "admin2": "Worcester",
+   "country": "United States",
+   "country_code": "US",
+   "population": 16724
+  },
+  {
+   "name": "Auburn",
+   "latitude": 34.01372,
+   "longitude": -83.82768,
+   "admin1": "Georgia",
+   "admin2": "Barrow",
+   "country": "United States",
+   "country_code": "US",
+   "population": 7524
+  },
+  {
+   "name": "Auburn",
+   "latitude": 43.00453,
+   "longitude": -71.3484,
+   "admin1": "New Hampshire",
+   "admin2": "Rockingham",
+   "country": "United States",
+   "country_code": "US",
+   "population": 5089
+  }
+ ]
+}
