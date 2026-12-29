@@ -78,9 +78,14 @@ test("canonicalJson fails closed on deep nesting instead of overflowing the call
   let deep = 0;
   for (let i = 0; i < 5000; i++) deep = { a: deep };
   assert.throws(() => canonicalJson(deep), /nesting too deep/);
+  // verifyBrief must also fail closed on deep nesting. JSON.stringify itself overflows
+  // the call stack on ~5000-deep objects on Node 20, so use a depth that exceeds
+  // canonicalJson's 128 cap while staying inside JSON.stringify's own stack limit.
+  let moderate = 0;
+  for (let i = 0; i < 200; i++) moderate = { a: moderate };
   const signed = signBrief(samplePayload());
   const doc = JSON.parse(signed.json);
-  doc.deep = deep;
+  doc.deep = moderate;
   assert.equal(verifyBrief(JSON.stringify(doc)).valid, false);
 });
 

@@ -5,8 +5,7 @@ Usage: python3 tests/browser/edge_inputs_qa.py [BASE_URL]"""
 import re, json, subprocess, time, math, socket, sys, os, urllib.request, urllib.parse
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-AXE_PATHS = [os.environ.get("AXE_JS", ""), os.path.join(ROOT, "node_modules/axe-core/axe.min.js"),
-             "/workspace/work/hackathons/eurekadev_qa/node_modules/axe-core/axe.min.js"]
+AXE_PATHS = [os.environ.get("AXE_JS", ""), os.path.join(ROOT, "node_modules/axe-core/axe.min.js")]
 AXE = next((open(p).read() for p in AXE_PATHS if p and os.path.exists(p)), None)
 if AXE is None:
     AXE = urllib.request.urlopen("https://cdn.jsdelivr.net/npm/axe-core@4.14.0/axe.min.js", timeout=30).read().decode()
