@@ -32,7 +32,7 @@ Originally built for **EurekaDev 2026** (earlier version), Coding Track, Problem
 2. Type your own town in **Where** (any U.S. place uses the National Weather Service grid). Switch **EN / ES** at the top; everything, including the Evaluation drawer and printed coach sheet, changes language.
 3. Run the tests (Node 18+, no install):
    ```bash
-   npm test                        # 371 checks, zero failures: 88 heat + 4 docs + 279 node:test (physics, lab, integrity-brief, DOM, self-tests)
+   npm test                        # full Node suite, zero failures: heat + docs + node:test (physics, lab, integrity-brief, DOM, self-tests, planner, validation)
    npm run eval:check              # benchmark thresholds, five live probes and three documented study limits
    ```
    Optional browser checks (rate limits, offline, print) are listed under **Tests** below; GitHub Actions runs them on every push.
@@ -78,7 +78,7 @@ HeatWise's numbers come from code, so I checked them against independent referen
 | **WBGT, end to end, the app in the U.S.**: the archived NWS grid rebuilt in the API's format and run through the app's own input code (`nwsHourly()` + `mergeInputs()` in `js/forecast.js`: NWS temperature, humidity and wind, Open-Meteo sunshine and pressure), then HeatWise's Liljegren WBGT, vs the NWS WBGT forecast | 1,360 | **+0.54 °F** (day +2.65, night -1.25) | 2.16 °F (day 3.22, night 1.26) | AIA zone matched in **100.0%** of hours, within one zone in 100.0%; r = 0.962. Identical to feeding the NWS weather straight from the snapshot, so the app's input code adds no error. |
 | **WBGT, backup path** (all inputs from Open-Meteo: the app outside the U.S. or when the NWS fails) vs the NWS WBGT forecast | 1,360 | -0.40 °F | 2.39 °F | AIA zone matched in 100.0% of hours; r = 0.905. Over these hours Open-Meteo's forecast was on average 1.9 °F warmer and 19.8 RH points drier than the NWS forecast. |
 
-**What this shows.** (1) Across 738 archived hours, the heat-index code differs from the Mesonet's independent calculation by 0.03 °F on average (max 0.17 °F). (2) Given the same weather, HeatWise's physics-based WBGT differs from the NWS's operational WBGT forecast by 2.16 °F on average across 1,360 point-hours and runs slightly warmer in the sun, which errs on the side of caution. (3) This snapshot was issued in late December, so nearly every hour sits in the green zone: the zone-agreement figures are honest but barely tested by hot hours, which is why the study also uses the July 2023 archive and the 1990 replay below. (4) The backup path read 0.4 °F low on this snapshot, and the app says so when it falls back. Open-Meteo stays as the source for sunshine and as the fallback.
+**What this shows.** (1) Across 738 archived hours, the heat-index code differs from the Mesonet's independent calculation by 0.03 °F on average (max 0.17 °F). (2) Given the same weather, HeatWise's physics-based WBGT differs from the NWS's operational WBGT forecast by 2.16 °F on average across 1,360 point-hours and runs slightly warmer in the sun, which errs on the side of caution. (3) This snapshot was issued in late December, so all 1,360 reference hours sit in the green zone on both sides (max NWS 65.0 °F, max HeatWise 68.7 °F, both below the 82.0 °F green edge): the 100% zone-agreement figure is honest but untested by hot hours, and an always-green rule would also match 100%. The July 2023 archive checks heat index only (it has zero finite reference WBGT cells), and the 1990 replay uses modeled zones. (4) The backup path read 0.4 °F low on this snapshot, and the app says so when it falls back. Open-Meteo stays as the source for sunshine and as the fallback.
 
 ### Replay: Phoenix's record heat, Jun 26, 1990
 
@@ -126,7 +126,7 @@ Eight failure conditions are documented. Five production-path probes run on ever
 
 The scores establish agreement with the stated reference data. They do not establish field-meter accuracy or heat-illness outcomes. The rules model is a planning and screening aid.
 
-Files include `js/evaluation.js`, `js/evaluation-ui.js`, `js/i18n.js`, `scripts/run-evaluation.mjs`, `tests/evaluation.test.mjs` (19 tests), and `tests/evaluation-dom.test.mjs` (20 tests). The complete Node suite has 371 checks, with zero failures or skips.
+Files include `js/evaluation.js`, `js/evaluation-ui.js`, `js/i18n.js`, `scripts/run-evaluation.mjs`, `tests/evaluation.test.mjs`, and `tests/evaluation-dom.test.mjs`. The complete Node suite runs with zero failures or skips.
 
 ## Urban cooling lab (Nov 22 enhancement)
 

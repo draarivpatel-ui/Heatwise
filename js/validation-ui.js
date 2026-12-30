@@ -1,7 +1,7 @@
 // Renders the "Validation" section: loads the archived snapshots in data/validation/, recomputes every
 // number in the browser with the same code the planner uses (heat.js + validation.js), and draws the
 // charts. Nothing here is hard-coded: if the data are refreshed, the text and charts follow.
-import { compareHeatIndex, compareWbgt, byPoint, replayDay, forecastRows, errorStats } from "./validation.js";
+import { compareHeatIndex, compareWbgt, byPoint, replayDay, forecastRows, errorStats, zoneCoverage, replaySensitivity } from "./validation.js";
 import { cToF, AIA_EDGES, AIA_FLAGS } from "./heat.js";
 
 const V = {
@@ -11,9 +11,16 @@ const V = {
     tileHi: "Heat index vs archived Sky Harbor reports (July 2023)",
     tileHiSub: (s) => `Mean difference (bias) ${sg(s.bias)}°F · ${pc(s.within1)} of ${s.n} hours within 1°F · max difference ${s.maxAbs.toFixed(2)}°F · r = ${s.r.toFixed(3)}. The reference is the heat index the Iowa Environmental Mesonet computes independently for each archived report.`,
     tileWs: "WBGT vs NWS forecast, end to end (the app in the U.S.)",
-    tileWsSub: (s, c) => `Bias ${sg(s.bias)}°F (day ${sg(s.dayBias)}°F, night ${sg(s.nightBias)}°F), run through the app's real U.S. input path (NWS temperature, humidity and wind + Open-Meteo sunshine) · AIA zone matched in ${pc(s.flagAgree)} of ${s.n} hours. ${c.total === 0 ? "This cool-season issue stays below the green edge on both sides, so no zone disagreements occurred; hot-hour zone behavior is covered by the July 2023 archive above and the 1990 replay below." : `When the zones differed, HeatWise showed the more cautious zone ${c.higher} of ${c.total} times.`}`,
+    tileWsSub: (s, c, cov) => `Bias ${sg(s.bias)}°F (day ${sg(s.dayBias)}°F, night ${sg(s.nightBias)}°F), run through the app's real U.S. input path (NWS temperature, humidity and wind + Open-Meteo sunshine) · AIA zone matched in ${pc(s.flagAgree)} of ${s.n} hours. ${cov && cov.nonGreen === 0 ? `All ${cov.n.toLocaleString("en-US")} reference hours were green on both sides (max NWS ${cov.maxNws.toFixed(1)}°F, max HeatWise ${cov.maxHw.toFixed(1)}°F, both below the 82.0°F green edge), so hot-zone agreement is untested by this snapshot; an always-green rule would also match 100%.` : c.total === 0 ? "This cool-season issue stays below the green edge on both sides, so no zone disagreements occurred." : `When the zones differed, HeatWise showed the more cautious zone ${c.higher} of ${c.total} times.`}`,
+    coverageLine: (cov) => `${cov.nonGreen} of ${cov.n.toLocaleString("en-US")} NWS hours above green`,
+    coverageUntested: "Hot-zone agreement untested.",
+    coverageBaseline: (cov) => `An always-green rule would match ${(cov.alwaysGreenAgree * 100).toFixed(1)}% here; the actual agreement is ${(cov.actualAgree * 100).toFixed(1)}%. Zero disagreements alone cannot establish hot-zone behavior.`,
     tileWa: "WBGT vs NWS, backup path (Open-Meteo only)",
-    tileWaSub: (s, a) => `Bias ${sg(s.bias)}°F · AIA zone matched in ${pc(s.flagAgree)} of hours. This is the app outside the U.S. or when the NWS does not answer (and the app's only path before the NWS input was added). The gap is the weather input: over these hours Open-Meteo's forecast was ${Math.abs(a.dT).toFixed(1)}°F ${a.dT < 0 ? "cooler" : "warmer"} and ${Math.abs(a.dRH).toFixed(1)} points ${a.dRH < 0 ? "drier" : "more humid"} than the NWS forecast on average.`,
+    tileWaSub: (s, a, cov) => `Bias ${sg(s.bias)}°F · AIA zone matched in ${pc(s.flagAgree)} of hours. This is the app outside the U.S. or when the NWS does not answer (and the app's only path before the NWS input was added). The gap is the weather input: over these hours Open-Meteo's forecast was ${Math.abs(a.dT).toFixed(1)}°F ${a.dT < 0 ? "cooler" : "warmer"} and ${Math.abs(a.dRH).toFixed(1)} points ${a.dRH < 0 ? "drier" : "more humid"} than the NWS forecast on average.${cov && cov.nonGreen === 0 ? " All reference hours were green here too, so hot-zone agreement is untested on this path as well." : ""}`,
+    sensitivityTitle: (n, total) => `Sensitivity check: missing sunshine data changes ${n} of ${total} replay flags`,
+    withSunData: "With sunshine data (Liljegren)",
+    withoutSunData: "Without sunshine data (BoM approximation)",
+    sensitivityLimit: "Hypothetical sensitivity check: removing only the sunshine input isolates what that data source contributes. It does not simulate the Open-Meteo-only forecast or establish which estimate is correct. The primary replay statistics above are unchanged.",
     mae: "mean absolute difference",
     chartHi: "Heat index: HeatWise vs archived report (IEM), July 2023 (°F), one dot per hour",
     chartHiAria: (s) => `Scatter plot of ${s.n} hours. Dots sit on the diagonal line of perfect agreement; mean absolute difference ${s.mae.toFixed(2)}°F.`,
@@ -52,9 +59,16 @@ const V = {
     tileHi: "Índice de calor vs reportes archivados de Sky Harbor (julio 2023)",
     tileHiSub: (s) => `Diferencia media (sesgo) ${sg(s.bias)}°F · ${pc(s.within1)} de ${s.n} horas a 1°F o menos · diferencia máxima ${s.maxAbs.toFixed(2)}°F · r = ${s.r.toFixed(3)}. La referencia es el índice de calor que el Iowa Environmental Mesonet calcula de forma independiente para cada reporte archivado.`,
     tileWs: "WBGT vs pronóstico del NWS, de principio a fin (la app en EE. UU.)",
-    tileWsSub: (s, c) => `Sesgo ${sg(s.bias)}°F (día ${sg(s.dayBias)}°F, noche ${sg(s.nightBias)}°F), calculado con el proceso real de la app en EE. UU. (temperatura, humedad y viento del NWS + sol de Open-Meteo) · la zona AIA coincidió en ${pc(s.flagAgree)} de ${s.n} horas. ${c.total === 0 ? "Esta emisión de temporada fresca se mantiene por debajo del límite verde en ambos lados, así que no hubo desacuerdos de zona; el comportamiento en horas calurosas lo cubren el archivo de julio de 2023 de arriba y la repetición de 1990 de abajo." : `Cuando las zonas no coincidieron, HeatWise mostró la zona más prudente ${c.higher} de ${c.total} veces.`}`,
+    tileWsSub: (s, c, cov) => `Sesgo ${sg(s.bias)}°F (día ${sg(s.dayBias)}°F, noche ${sg(s.nightBias)}°F), calculado con el proceso real de la app en EE. UU. (temperatura, humedad y viento del NWS + sol de Open-Meteo) · la zona AIA coincidió en ${pc(s.flagAgree)} de ${s.n} horas. ${cov && cov.nonGreen === 0 ? `Las ${cov.n.toLocaleString("es-US")} horas de referencia fueron verdes en ambos lados (máx. NWS ${cov.maxNws.toFixed(1)}°F, máx. HeatWise ${cov.maxHw.toFixed(1)}°F, ambas bajo el límite verde de 82.0°F), así que la coincidencia en zonas calurosas no está probada por esta instantánea; una regla siempre-verde también coincidiría en 100%.` : c.total === 0 ? "Esta emisión de temporada fresca se mantiene por debajo del límite verde en ambos lados, así que no hubo desacuerdos de zona." : `Cuando las zonas no coincidieron, HeatWise mostró la zona más prudente ${c.higher} de ${c.total} veces.`}`,
+    coverageLine: (cov) => `${cov.nonGreen} de ${cov.n.toLocaleString("es-US")} horas del NWS sobre verde`,
+    coverageUntested: "Coincidencia en zonas calurosas sin probar.",
+    coverageBaseline: (cov) => `Una regla siempre-verde coincidiría en ${(cov.alwaysGreenAgree * 100).toFixed(1)}% aquí; la coincidencia real es ${(cov.actualAgree * 100).toFixed(1)}%. Cero desacuerdos por sí solos no establecen el comportamiento en zonas calurosas.`,
     tileWa: "WBGT vs NWS, respaldo (solo Open-Meteo)",
-    tileWaSub: (s, a) => `Sesgo ${sg(s.bias)}°F · la zona AIA coincidió en ${pc(s.flagAgree)} de las horas. Así funciona la app fuera de EE. UU. o cuando el NWS no responde (y era su único proceso antes de usar el NWS). La diferencia viene del pronóstico de entrada: en estas horas el pronóstico de Open-Meteo fue en promedio ${Math.abs(a.dT).toFixed(1)}°F ${a.dT < 0 ? "más fresco" : "más cálido"} y ${Math.abs(a.dRH).toFixed(1)} puntos ${a.dRH < 0 ? "más seco" : "más húmedo"} que el del NWS.`,
+    tileWaSub: (s, a, cov) => `Sesgo ${sg(s.bias)}°F · la zona AIA coincidió en ${pc(s.flagAgree)} de las horas. Así funciona la app fuera de EE. UU. o cuando el NWS no responde (y era su único proceso antes de usar el NWS). La diferencia viene del pronóstico de entrada: en estas horas el pronóstico de Open-Meteo fue en promedio ${Math.abs(a.dT).toFixed(1)}°F ${a.dT < 0 ? "más fresco" : "más cálido"} y ${Math.abs(a.dRH).toFixed(1)} puntos ${a.dRH < 0 ? "más seco" : "más húmedo"} que el del NWS.${cov && cov.nonGreen === 0 ? " Todas las horas de referencia fueron verdes aquí también, así que la coincidencia en zonas calurosas tampoco está probada en esta ruta." : ""}`,
+    sensitivityTitle: (n, total) => `Verificación de sensibilidad: la falta de datos de sol cambia ${n} de ${total} banderas de la repetición`,
+    withSunData: "Con datos de sol (Liljegren)",
+    withoutSunData: "Sin datos de sol (aproximación BoM)",
+    sensitivityLimit: "Verificación de sensibilidad hipotética: quitar solo la entrada de sol aísla lo que aporta esa fuente de datos. No simula el pronóstico solo de Open-Meteo ni establece qué estimación es correcta. Las estadísticas principales de la repetición de arriba no cambian.",
     mae: "diferencia absoluta media",
     chartHi: "Índice de calor: HeatWise vs reporte archivado (IEM), julio 2023 (°F), un punto por hora",
     chartHiAria: (s) => `Gráfica de dispersión de ${s.n} horas. Los puntos quedan sobre la diagonal de coincidencia perfecta; diferencia absoluta media ${s.mae.toFixed(2)}°F.`,
@@ -116,6 +130,9 @@ export function computeAll(nws, om, heat, day) {
   const rank = (f) => AIA_FLAGS.indexOf(f);
   const dis = app.pairs.filter((p) => p.fHw !== p.fNws);
   const cautious = { higher: dis.filter((p) => rank(p.fHw) > rank(p.fNws)).length, total: dis.length };
+  const coverageApp = zoneCoverage(app.pairs);
+  const coverageFallback = zoneCoverage(fallback.pairs);
+  const sensitivity = replaySensitivity(day);
   // Average input difference (Open-Meteo minus NWS) over the compared hours.
   let dT = 0, dRH = 0, n = 0;
   for (const p of nws.points) {
@@ -128,7 +145,7 @@ export function computeAll(nws, om, heat, day) {
   const totalHours = nws.points.reduce((a, p) => a + forecastRows(p).length, 0);
   const heatRows = heat.points[0].rows;
   return {
-    hi, same, app, fallback, cautious, inputs: { dT: dT / n, dRH: dRH / n, n }, replay, iemDiff,
+    hi, same, app, fallback, cautious, coverageApp, coverageFallback, sensitivity, inputs: { dT: dT / n, dRH: dRH / n, n }, replay, iemDiff,
     obsOffsetMin: typeof day.obsOffsetMin === "number" ? day.obsOffsetMin : -7,
     window: { from: Date.parse(rows[0][0]), to: Date.parse(rows.at(-1)[0]), issued: Date.parse(nws.points[0].updateTime), totalHours, points: nws.points.length },
     heatWindow: { from: Date.parse(heatRows[0][0]), to: Date.parse(heatRows.at(-1)[0]), hours: heat.points.reduce((a, p) => a + p.rows.length, 0) },
@@ -172,13 +189,21 @@ export async function renderValidation(newLang = lang) {
   const obsT = (t) => fmtHM(t + R.obsOffsetMin * 60e3); // each row stands for the report at this offset
   const fnwsLink = (p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)}</a>`;
   const appStats = { ...R.app.stats, dayBias: R.app.day.bias, nightBias: R.app.night.bias };
+  const cov = R.coverageApp;
+  const sens = R.sensitivity;
+  const sensWindowTxt = (side) => {
+    if (!side || !side.window) return "-";
+    const w = side.worst;
+    return `${fmtHour(side.window.startT)}-${fmtHour(side.window.endT)} · ${w ? FLAG_NAME[lang][w.level] : ""} ${w ? w.wbgtF.toFixed(1) : ""}°F`;
+  };
   root.innerHTML = `
     <p>${S.intro({ points: w.points, totalHours: w.totalHours, fromLabel: fmtDay(w.from), toLabel: fmtDay(w.to), issuedLabel: fmtDay(w.issued) + " MST" }, { hours: hw.hours })}</p>
     <div class="vtiles">
       <div class="vtile"><h3>${esc(S.tileHi)}</h3><p class="vbig">${R.hi.stats.mae.toFixed(2)}°F</p><p class="vlabel">${esc(S.mae)}</p><p class="small">${esc(S.tileHiSub(R.hi.stats))}</p></div>
-      <div class="vtile"><h3>${esc(S.tileWs)}</h3><p class="vbig">${R.app.stats.mae.toFixed(2)}°F</p><p class="vlabel">${esc(S.mae)}</p><p class="small">${esc(S.tileWsSub(appStats, R.cautious))}</p></div>
-      <div class="vtile"><h3>${esc(S.tileWa)}</h3><p class="vbig">${R.fallback.stats.mae.toFixed(2)}°F</p><p class="vlabel">${esc(S.mae)}</p><p class="small">${esc(S.tileWaSub(R.fallback.stats, R.inputs))}</p></div>
+      <div class="vtile"><h3>${esc(S.tileWs)}</h3><p class="vbig">${R.app.stats.mae.toFixed(2)}°F</p><p class="vlabel">${esc(S.mae)}</p><p class="small">${esc(S.tileWsSub(appStats, R.cautious, R.coverageApp))}</p></div>
+      <div class="vtile"><h3>${esc(S.tileWa)}</h3><p class="vbig">${R.fallback.stats.mae.toFixed(2)}°F</p><p class="vlabel">${esc(S.mae)}</p><p class="small">${esc(S.tileWaSub(R.fallback.stats, R.inputs, R.coverageFallback))}</p></div>
     </div>
+    ${cov && cov.nonGreen === 0 ? `<p class="small vcoverage"><strong>${esc(S.coverageLine(cov))}.</strong> ${esc(S.coverageUntested)} ${esc(S.coverageBaseline(cov))}</p>` : ""}
     <div class="grid2 vcharts">
       <figure><figcaption>${esc(S.chartHi)}</figcaption><div class="chart" id="vChartHi" role="img" aria-label="${esc(S.chartHiAria(R.hi.stats))}"></div></figure>
       <figure><figcaption>${esc(S.chartWb)}</figcaption><div class="chart" id="vChartWb" role="img" aria-label="${esc(S.chartWbAria(R.app.stats))}"></div></figure>
@@ -210,6 +235,16 @@ export async function renderValidation(newLang = lang) {
       ${AIA_FLAGS.map((f) => `<li><span class="sw sw-flag-${f}"></span>${esc(FLAG_NAME[lang][f])}</li>`).join("")}
       <li><span class="sw line"></span>${esc(S.legHi)}</li><li><span class="sw boxk"></span>${esc(S.legBest)}</li>
     </ul>
+    <details class="vsensitivity"><summary>${esc(S.sensitivityTitle(sens.changedFlags, sens.totalHours))}</summary>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="${esc(S.sensitivityTitle(sens.changedFlags, sens.totalHours))}"><table>
+        <thead><tr><th scope="col"></th><th scope="col">${esc(S.rBest)}</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">${esc(S.withSunData)}</th><td>${esc(sensWindowTxt(sens.withSun))}</td></tr>
+          <tr><th scope="row">${esc(S.withoutSunData)}</th><td>${esc(sensWindowTxt(sens.withoutSun))}</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small muted">${esc(S.sensitivityLimit)}</p>
+    </details>
     <p class="small">${esc(S.replayCheck(rp.rows.length, R.iemDiff.toFixed(2)))} ${esc(S.replayNote)}</p>
 
     <details class="vmethods"><summary>${esc(S.methodsTitle)}</summary>${S.methods({ points: w.points, issued: esc(fmtDay(w.issued) + " MST") })}</details>

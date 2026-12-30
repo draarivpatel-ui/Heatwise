@@ -65,13 +65,7 @@
         <button type="button" id="judgeDemoBtn" class="replay-btn judge-demo-btn" data-i18n="judgeDemoBtn">Run 30s Judge Demo</button>
         <button type="button" id="replayBtn" class="replay-btn" data-i18n="replayBtn">Replay Phoenix's record day (Jun 26, 1990)</button>
       </div>
-      <p class="small" id="replayHint" data-i18n="replayHint">One click loads Phoenix's 122°F record day and runs the real WBGT, safest-window, water and acclimatization engine, then fills the live proof card with computed numbers. A historical replay, not a forecast.</p>
-      <aside id="judgeProof" class="judge-proof" aria-live="polite" aria-atomic="true" aria-labelledby="judgeProofTitle">
-        <h2 id="judgeProofTitle" data-i18n="judgeProofTitle">Live proof from the real engine</h2>
-        <p id="judgeProofStatus" data-i18n="judgeProofIdle">Press Run 30s Judge Demo to compute the record-day replay.</p>
-        <dl class="stats judge-proof-stats" id="judgeProofStats" hidden></dl>
-        <p id="judgeProofNote" class="small muted" hidden></p>
-      </aside>
+      <p class="small" id="replayHint" data-i18n="replayHint">One click loads Phoenix's 122°F record day and runs the real WBGT, safest-window, water and acclimatization engine, then fills the live proof card with computed numbers and a morning-vs-afternoon example. A historical replay, not a forecast.</p>
     </div>
     <form id="planForm" class="grid2" autocomplete="off" novalidate>
       <section class="card" aria-labelledby="whereTitle">
@@ -143,6 +137,13 @@
       <h2 id="resultsTitle" data-i18n="resultsTitle">3. Your heat plan</h2>
       <p id="sampleBanner" class="banner" data-i18n="sampleBanner" hidden>This is a SYNTHETIC sample day (not a real forecast), so you can see how HeatWise works.</p>
       <p id="replayBanner" class="banner replay" data-i18n="replayBanner" hidden>HISTORICAL REPLAY, not a forecast: Phoenix Sky Harbor International Airport (KPHX) on Tuesday, June 26, 1990, when it reached 122°F, Phoenix's all-time record high. Built from that day's archived hourly weather reports.</p>
+      <aside id="judgeProof" class="judge-proof" aria-live="polite" aria-atomic="true" aria-labelledby="judgeProofTitle" hidden>
+        <h2 id="judgeProofTitle" data-i18n="judgeProofTitle">Live proof from the real engine</h2>
+        <p id="judgeProofStatus" data-i18n="judgeProofIdle">Press Run 30s Judge Demo to compute the record-day replay.</p>
+        <dl class="stats judge-proof-stats" id="judgeProofStats" hidden></dl>
+        <div id="judgeDemoCompare" class="judge-demo-compare" hidden></div>
+        <p id="judgeProofNote" class="small muted" hidden></p>
+      </aside>
       <p id="forecastMeta" class="muted small"></p>
       <p id="printSummary" class="print-only small"></p>
 
@@ -163,7 +164,7 @@
       </div>
       <!-- The answer comes first on a phone; where the numbers came from and what WBGT means follow it. -->
       <p id="forecastSource" class="small source-line"></p>
-      <p id="wbgtHelp" class="small muted" data-i18n="wbgtHelp">WBGT (wet-bulb globe temperature) is the heat-stress number that AIA activity zones and OSHA/NIOSH limits use. It counts sun, wind and humidity, so it reads higher than the air temperature on a sunny day.</p>
+      <p id="wbgtHelp" class="small muted" data-i18n="wbgtHelp">WBGT (wet-bulb globe temperature) is the heat-stress number that AIA activity zones and OSHA/NIOSH limits use. It combines air temperature, humidity, wind and sunshine into one number; it is not always higher or lower than the air temperature.</p>
       <p id="aiaNote" class="note small" data-i18n="aiaPlanningNote" hidden>Planning only: AIA requires a WBGT reading on the playing surface every 30 minutes during practice whenever it is over 80 °F, with the activity modifications above.</p>
 
       <article class="card" aria-labelledby="chartTitle">

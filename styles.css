@@ -118,7 +118,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .sw-flag-black { background: #374151; border-color: #111827; }
 .sw.line { border: 0; border-top: 3px solid #431407; height: 0; border-radius: 0; }
 .sw.dash { border: 0; border-top: 2px dashed #b91c1c; height: 0; border-radius: 0; }
-.sw.boxk { border-color: #15803d; border-width: 3px; background: transparent; }
+.sw.boxk { border-color: #475569; border-width: 3px; background: transparent; }
 .sw.faded { border-color: #d6d3d1; background: #f5f5f4; }
 details { margin-top: 12px; }
 summary { cursor: pointer; font-weight: 600; color: var(--accent); min-height: 44px; display: flex; align-items: center; }
@@ -196,6 +196,10 @@ figcaption { font-weight: 600; font-size: .92rem; margin-bottom: 6px; }
 .judge-proof-stats { margin-top: 8px; }
 .judge-proof-stats dd { white-space: normal; }
 #judgeProofNote { margin-top: 6px; }
+.judge-demo-compare { margin-top: 8px; padding: 8px 10px; border: 1px solid #bfdbfe; border-radius: 2px; background: #dbeafe; }
+.judge-demo-compare p { margin: 2px 0; }
+.vcoverage { margin: 8px 0; padding: 8px 10px; border: 1px solid #d97706; border-radius: var(--radius); background: #fef3c7; }
+.vsensitivity { margin-top: 8px; }
 
 .banner.replay { background: #f1f3f5; border-color: #475569; color: #1e293b; }
 .source-line[data-source="replay"] { border-top-color: #475569; }
@@ -211,6 +215,7 @@ figcaption { font-weight: 600; font-size: .92rem; margin-bottom: 6px; }
 .sheet dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0 0 8px; }
 .sheet dt { color: var(--muted); } .sheet dd { margin: 0; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .sheet .sh-window { margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--sev0); border-top: 3px solid var(--sev0); background: #f0fdf4; border-radius: 2px; }
+.sheet .sh-window.sh-window-fit { border-color: #475569; border-top-color: #475569; background: #f8fafc; }
 .sheet .sh-window.sev1 { border-color: #eab308; border-top-color: #eab308; background: #fefce8; } .sheet .sh-window.sev2 { border-color: var(--sev2); border-top-color: var(--sev2); background: #fff7ed; }
 .sheet .sh-window.sev3 { border-color: var(--sev3); border-top-color: var(--sev3); background: #fef2f2; } .sheet .sh-window.sev4 { border-color: var(--sev4); border-top-color: var(--sev4); background: #f3f4f6; }
 .sheet .sh-window .sh-big { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -219,7 +224,7 @@ figcaption { font-weight: 600; font-size: .92rem; margin-bottom: 6px; }
 .sh-strip { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 3px; font-variant-numeric: tabular-nums; }
 .sh-strip li { border: 2px solid; border-radius: 2px; padding: 2px 4px; text-align: center; line-height: 1.25; font-size: .78rem; }
 .sh-strip li b { display: block; font-size: .8rem; white-space: nowrap; }
-.sh-strip li.best { outline: 3px solid #15803d; outline-offset: 1px; }
+.sh-strip li.best { outline: 3px solid #475569; outline-offset: 1px; }
 .sh-strip .green, .sh-strip .low { background: #dcfce7; border-color: #15803d; color: #14532d; }
 .sh-strip .yellow, .sh-strip .caution { background: #fef9c3; border-color: #ca8a04; color: #713f12; }
 .sh-strip .orange, .sh-strip .high { background: #ffedd5; border-color: #ea580c; color: #7c2d12; }

@@ -13,6 +13,7 @@
 // Everything is framed as AGREEMENT with the reference source, not accuracy: the NWS numbers are forecasts too.
 import { heatIndexF, cToF, estimateWbgt, aiaFlag, AIA_FLAGS, scoreHours, bestWindow, hourAllowed, localHour } from "./heat.js";
 import { durationHours, expandSeries, isValidC, nwsHourly, mergeInputs } from "./forecast.js";
+import { REPLAY, replayHours, coachPlan } from "./plan.js";
 
 // durationHours, expandSeries and isValidC live in forecast.js (the app uses them to read NWS grids);
 // they are re-exported here so the study and the tests can keep importing them from one place.
@@ -188,4 +189,81 @@ export function replayDay(day, { duration = 2, earliest = 6, latest = 21 } = {})
   const peakWbgt = rows.reduce((a, b) => (b.wbgtF > a.wbgtF ? b : a));
   const flagHours = Object.fromEntries(AIA_FLAGS.map((f) => [f, rows.filter((r) => r.flag === f).length]));
   return { rows, best, peakHi, peakWbgt, flagHours, bestRows: best ? rows.slice(best.start, best.end + 1) : [] };
+}
+
+/**
+ * Zone coverage of a compareWbgt() pair list: how many reference (NWS) hours fall in each AIA
+ * level, how many of those the app matched, the non-green denominator, the maxima on both sides,
+ * and the fraction an always-green rule would match. Empty samples get NaN percentages, never 100%.
+ * @param {Array} pairs  from compareWbgt() (each has fNws, fHw, nws, hw in °F)
+ */
+export function zoneCoverage(pairs) {
+  const perLevel = Object.fromEntries(AIA_FLAGS.map((f) => [f, { reference: 0, matched: 0 }]));
+  let nonGreen = 0, nonGreenMatched = 0, maxNws = -Infinity, maxHw = -Infinity;
+  let alwaysGreenMatch = 0;
+  for (const p of pairs) {
+    const lvl = p.fNws;
+    if (perLevel[lvl]) {
+      perLevel[lvl].reference++;
+      if (p.fHw === lvl) perLevel[lvl].matched++;
+    }
+    if (lvl !== "green") {
+      nonGreen++;
+      if (p.fHw === lvl) nonGreenMatched++;
+    }
+    // An always-green rule predicts "green" for every hour, so it matches when the reference is green.
+    if (lvl === "green") alwaysGreenMatch++;
+    if (Number.isFinite(p.nws)) maxNws = Math.max(maxNws, p.nws);
+    if (Number.isFinite(p.hw)) maxHw = Math.max(maxHw, p.hw);
+  }
+  const n = pairs.length;
+  return {
+    n,
+    perLevel,
+    nonGreen,
+    nonGreenMatched,
+    nonGreenAgree: nonGreen ? nonGreenMatched / nonGreen : NaN,
+    maxNws: n ? maxNws : NaN,
+    maxHw: n ? maxHw : NaN,
+    alwaysGreenAgree: n ? alwaysGreenMatch / n : NaN,
+    actualAgree: n ? pairs.filter((p) => p.fHw === p.fNws).length / n : NaN,
+  };
+}
+
+/**
+ * Sensitivity check: what changes in the record-day replay when sunshine data are missing.
+ * Compares two copies of replayHours(day) with the same REPLAY.place, AIA football profile,
+ * local 6-21 hours and 2 h duration. The second copy omits only radiation (missing radiation
+ * triggers the BoM approximation; zero is a finite reading and still uses Liljegren).
+ * Runs scoreHours + coachPlan for both, counts AIA flag changes across all 24 aligned
+ * timestamps, and compares each selected window's worst hour. Leaves replayDay and all
+ * production inputs untouched. This isolates loss of sunshine data; it does not simulate the
+ * Open-Meteo-only forecast or establish which estimate is correct.
+ * @param {object} day  the parsed replay JSON (data/validation/replay-phx-1990-06-26.json)
+ */
+export function replaySensitivity(day) {
+  const profile = { guideline: "aia", workload: "veryHeavy", acclimatized: false, clothing: "work", duration: 2 };
+  const place = { lat: REPLAY.place.lat, lon: REPLAY.place.lon, tz: REPLAY.place.tz };
+  const withSun = replayHours(day);
+  const withoutSun = replayHours(day).map((h) => { const { radiation, ...rest } = h; return rest; });
+  const scoredWith = scoreHours(withSun, profile, place);
+  const scoredWithout = scoreHours(withoutSun, profile, place);
+  const planWith = coachPlan(scoredWith, { tz: day.tz, day: REPLAY.day, duration: 2, earliest: 6, latest: 21, guideline: "aia" });
+  const planWithout = coachPlan(scoredWithout, { tz: day.tz, day: REPLAY.day, duration: 2, earliest: 6, latest: 21, guideline: "aia" });
+  let changed = 0;
+  const rows = scoredWith.map((h, i) => {
+    const a = h.level, b = scoredWithout[i].level;
+    if (a !== b) changed++;
+    return { t: h.t, withFlag: a, withoutFlag: b, withWbgtF: cToF(h.wbgt), withoutWbgtF: cToF(scoredWithout[i].wbgt), changed: a !== b };
+  });
+  const worstOf = (plan) => plan.decision && plan.decision.worst
+    ? { t: plan.decision.worst.t, level: plan.decision.worst.level, wbgtF: cToF(plan.decision.worst.wbgt) }
+    : null;
+  return {
+    rows,
+    changedFlags: changed,
+    totalHours: rows.length,
+    withSun: { window: planWith.decision?.recommended || null, worst: worstOf(planWith), status: planWith.decision?.status },
+    withoutSun: { window: planWithout.decision?.recommended || null, worst: worstOf(planWithout), status: planWithout.decision?.status },
+  };
 }

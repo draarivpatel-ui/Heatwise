@@ -10,7 +10,7 @@ import { STRINGS, PRESETS } from "./i18n.js";
 import { renderValidation } from "./validation-ui.js";
 import { getForecastCached, zoneLabel } from "./forecast.js";
 import { searchPlaces } from "./places.js";
-import { REPLAY, replayHours, planDays, coachPlan, coachPlanText, dayKey } from "./plan.js";
+import { REPLAY, replayHours, planDays, coachPlan, coachPlanText, dayKey, assessWindow, planOrigin } from "./plan.js";
 import { codePointSlice } from "./text-utils.js";
 
 const $ = (id) => document.getElementById(id);
@@ -22,6 +22,8 @@ const state = {
   urlDay: null,          // plan day from a shared link (?pd=YYYY-MM-DD)
   sheetLangTouched: false,
   judgeDemo: false,
+  placeEdited: false,    // the #place box has an unsubmitted query that takes precedence on Build
+  searchSeq: 0,          // monotonic id; superseded search responses are ignored
 };
 
 let renderEvaluationDrawer = null;
@@ -115,6 +117,15 @@ function cacheStatusText(d = state.data, now = Date.now()) {
   const n = Math.max(1, Math.round((now - d.cachedAt) / 60000));
   return t(d.cacheFallback ? "cachedFallback" : "cachedAgo").replace("{n}", n);
 }
+
+/**
+ * True when the rendered forecast is a saved copy older than CACHE_STALE_MAX_MS (3 h).
+ * Expired output is withheld from sharing and printing until Refresh. Replay and sample are exempt.
+ */
+function isForecastExpired(d = state.data, now = Date.now()) {
+  if (!d || d.isSample || d.isReplay || !d.cachedAt) return false;
+  return now - d.cachedAt > 3 * 3600e3; // CACHE_STALE_MAX_MS from forecast.js
+}
 function showCacheStatus() {
   const msg = cacheStatusText();
   setStatus(msg);
@@ -123,6 +134,9 @@ function showCacheStatus() {
 
 async function loadPlace(place, { force = false } = {}) {
   state.place = place;
+  state.placeEdited = false; // a selection clears the edit flag
+  // Leaving a replay: reset the proof rows, note, demo flag and old day selection.
+  if (state.data?.isReplay) { state.judgeDemo = false; state.urlDay = null; }
   // Pressing Refresh disables it while loading, which drops keyboard focus to <body>; remember where to put it back.
   const returnTo = document.activeElement;
   renderPlaceLabel();
@@ -165,6 +179,7 @@ function restoreFocus(prev, fallback) {
 }
 
 function loadSample(clearStatus = true, fallbackFor = null) {
+  if (state.data?.isReplay) { state.judgeDemo = false; state.urlDay = null; }
   state.data = { hours: sampleHours(Date.now()), isSample: true, tz: SAMPLE_PLACE.tz, tzAbbr: "", place: SAMPLE_PLACE, fallbackFor, fetchedAt: Date.now() };
   $("refreshBtn").hidden = true;
   if (clearStatus) { setStatus(""); $("retryBtn").hidden = true; }
@@ -231,7 +246,7 @@ function syncGuidelineFields() {
 }
 
 // ---------- render ----------
-let lastScored = null, lastBest = null, lastAllowed = null;
+let lastScored = null, lastBest = null, lastAllowed = null, lastDecision = null;
 
 function render(scrollTo = false) {
   if (!state.data) return;
@@ -251,7 +266,8 @@ function render(scrollTo = false) {
   const sameHours = p.earliest === p.latest;
   const allowed = (h) => hourAllowed(localHour(h.t, tz), p.earliest, p.latest);
   const best = bestWindow(scored, p.duration, allowed);
-  lastScored = scored; lastBest = best; lastAllowed = allowed;
+  const decision = assessWindow(scored, best, { guideline: p.guideline, duration: p.duration });
+  lastScored = scored; lastBest = best; lastAllowed = allowed; lastDecision = decision;
 
   $("results").hidden = false;
   $("sampleBanner").hidden = !state.data.isSample;
@@ -259,9 +275,11 @@ function render(scrollTo = false) {
   $("nowTitle").textContent = replay ? t("peakTitle") : t("nowTitle");
   $("chartTitle").textContent = replay ? t("chartTitleReplay") : t("chartTitle");
   const model = scored.some((h) => h.model === "liljegren") ? t("modelLiljegren") : t("modelBom");
+  const origin = planOrigin(state.data);
   const where = state.data.isSample ? "" : replay ? `${state.data.place.name} · ` : `${t("forecastFor")} ${state.data.place.label === "myLocation" ? t("myLocation") : state.data.place.name} · `;
   const zone = visible.length ? zoneLabel(state.data.tz, visible[0].t, visible[visible.length - 1].t, state.data.tzAbbr) : state.data.tzAbbr;
-  $("forecastMeta").textContent = `${where}${t("timesIn")}${zone ? " (" + zone + ")" : ""} · ${model}`;
+  const cacheNote = cacheStatusText();
+  $("forecastMeta").textContent = `${where}${t("timesIn")}${zone ? " (" + zone + ")" : ""} · ${model}${cacheNote ? " · " + cacheNote : ""}`;
   renderSource(visible);
   $("aiaNote").hidden = !aia;
   $("acclAthlete").hidden = !aia;
@@ -274,24 +292,38 @@ function render(scrollTo = false) {
   $("nowStats").innerHTML = statsHtml(now, aia);
   $("nowAdvice").textContent = advice(now.level, aia);
 
-  // Safest window
+  // Safest window: decision first. A blocked window leads with the action, not the time.
   $("bestWarn").hidden = true;
-  if (best) {
-    const worst = scored.slice(best.start, best.end + 1).reduce((a, b) => (b.margin > a.margin ? b : a));
+  if (decision.status === "fits" && decision.recommended) {
+    const worst = decision.worst;
     setRiskCard("bestCard", worst.level);
-    $("bestTime").innerHTML = `${escapeHtml(fmtTime(scored[best.start].t))} - ${escapeHtml(fmtTime(scored[best.end].t + 3600e3, false))}`;
+    $("bestTitle").textContent = t("bestTitle");
+    $("bestTime").innerHTML = `${escapeHtml(fmtTime(decision.recommended.startT))} - ${escapeHtml(fmtTime(decision.recommended.endT, false))}`;
     $("bestStats").innerHTML = `<dt>${t("worstHour")}</dt><dd>${pill(worst.level)} ${escapeHtml(fmtTime(worst.t, false))}</dd>` + statsHtml(worst, aia);
     const clear = allClear(scored, allowed);
     $("bestAdvice").textContent = (clear ? t(aia ? "allClearAia" : "allClearOsha") + " " : "") + advice(worst.level, aia) + (sameHours ? " " + t("hoursInvalid") : "");
-    if (aia && p.duration > worst.maxHours) {
-      $("bestWarn").textContent = STRINGS[state.lang].windowTooLong(worst.maxHours);
-      $("bestWarn").hidden = false;
+  } else if (decision.status === "halt" || decision.status === "shorten" || decision.status === "overLimit") {
+    // Blocked: lead with the action. Show the limiting hour, value, rule and cap below.
+    const worst = decision.worst;
+    setRiskCard("bestCard", worst ? worst.level : "");
+    $("bestTitle").textContent = decision.status === "halt" ? t("decisionHalt")
+      : decision.status === "shorten" ? t("decisionShorten")(decision.cap)
+      : t("decisionOverLimit");
+    $("bestTime").textContent = "";
+    if (worst) {
+      $("bestStats").innerHTML = `<dt>${t("worstHour")}</dt><dd>${pill(worst.level)} ${escapeHtml(fmtTime(worst.t, false))}</dd>` + statsHtml(worst, aia);
+      $("bestAdvice").textContent = advice(worst.level, aia);
+    } else {
+      $("bestStats").innerHTML = "";
+      $("bestAdvice").textContent = "";
     }
   } else {
+    // noFit or unavailable
     setRiskCard("bestCard", "");
+    $("bestTitle").textContent = t("bestTitle");
     $("bestTime").textContent = "-";
     $("bestStats").innerHTML = "";
-    $("bestAdvice").textContent = t("noWindow");
+    $("bestAdvice").textContent = decision.status === "noFit" ? t("decisionNoFit") : t("decisionUnavailable");
   }
 
   renderChart();
@@ -364,17 +396,27 @@ function renderAccl() {
 }
 
 function renderJudgeProof() {
-  if (!state.judgeDemo || !state.data?.isReplay || !lastScored) return;
-  const scored = lastScored, best = lastBest, p = profile();
+  const proofEl = $("judgeProof");
+  if (!proofEl) return;
+  // The proof card lives inside #results and is only shown for a replay.
+  const show = state.judgeDemo && state.data?.isReplay && lastScored;
+  proofEl.hidden = !show;
+  if (!show) return;
+  const scored = lastScored, best = lastBest, decision = lastDecision, p = profile();
   const peak = scored.reduce((a, h) => (cToF(h.wbgt) > cToF(a.wbgt) ? h : a), scored[0]);
   let windowText = t("noWindow"), windowLevel = t("noWindow");
-  if (best) {
-    const worst = scored.slice(best.start, best.end + 1).reduce((a, b) => (b.margin > a.margin ? b : a));
+  if (decision && decision.status === "fits" && decision.recommended) {
+    const worst = decision.worst;
     windowLevel = t("level_" + worst.level);
     windowText = fillText("judgeProofWindowText", {
-      start: fmtTime(scored[best.start].t), end: fmtTime(scored[best.end].t + 3600e3, false),
+      start: fmtTime(decision.recommended.startT), end: fmtTime(decision.recommended.endT, false),
       level: windowLevel, wbgt: cToF(worst.wbgt).toFixed(1) + "°F",
     });
+  } else if (decision && (decision.status === "halt" || decision.status === "shorten" || decision.status === "overLimit")) {
+    windowLevel = decision.worst ? t("level_" + decision.worst.level) : t("noWindow");
+    windowText = decision.status === "halt" ? t("decisionHalt")
+      : decision.status === "shorten" ? t("decisionShorten")(decision.cap)
+      : t("decisionOverLimit");
   }
   const order = p.guideline === "aia" ? ["black", "red", "orange", "yellow", "green"] : ["extreme", "high", "caution", "low"];
   const flags = order.map((lv) => `${scored.filter((h) => h.level === lv).length} ${t("level_" + lv)}`).join(", ");
@@ -388,6 +430,37 @@ function renderJudgeProof() {
   const note = $("judgeProofNote");
   note.textContent = fillText("judgeProofEngine", { hours: scored.length });
   note.hidden = false;
+  renderDemoComparison(scored, p);
+}
+
+/**
+ * The demo comparison: a labeled example 3-5 PM practice vs the computed morning choice,
+ * both scored from lastScored with assessWindow(). Only shown for the default football
+ * replay settings; hidden when the settings change. The delta is computed before rounding.
+ */
+function renderDemoComparison(scored, p) {
+  const el = $("judgeDemoCompare");
+  if (!el) return;
+  const isDefaultFootball = state.data?.isReplay && p.guideline === "aia" && p.duration === 2 && p.earliest === 6 && p.latest === 21;
+  if (!isDefaultFootball || !lastDecision) { el.hidden = true; el.innerHTML = ""; return; }
+  const tz = state.data.tz;
+  // Find the 3-5 PM slice (15:00 and 16:00 local) and the computed best slice.
+  const idx3pm = scored.findIndex((h) => localHour(h.t, tz) === 15);
+  const example = idx3pm >= 0 && idx3pm + 1 < scored.length ? { start: idx3pm, end: idx3pm + 1 } : null;
+  const exDecision = assessWindow(scored, example, { guideline: "aia", duration: 2 });
+  const bestDecision = lastDecision;
+  if (!example || exDecision.status === "unavailable" || exDecision.status === "noFit" || bestDecision.status !== "fits" || !bestDecision.recommended) {
+    el.hidden = true; el.innerHTML = "";
+    return;
+  }
+  const exWorst = exDecision.worst, bestWorst = bestDecision.worst;
+  const exBlack = scored.slice(example.start, example.end + 1).filter((h) => h.level === "black").length;
+  const bestBlack = scored.slice(lastBest.start, lastBest.end + 1).filter((h) => h.level === "black").length;
+  const deltaF = cToF(exWorst.wbgt) - cToF(bestWorst.wbgt); // computed before rounding
+  el.innerHTML = `<p><strong>${escapeHtml(t("examplePractice"))}</strong>: ${escapeHtml(fmtTime(scored[example.start].t))} - ${escapeHtml(fmtTime(scored[example.end].t + 3600e3, false))}, `
+    + `${escapeHtml(t("level_" + exWorst.level))} ${cToF(exWorst.wbgt).toFixed(1)}°F WBGT (${exBlack} ${escapeHtml(t("level_black"))})</p>`
+    + `<p>${escapeHtml(fillText("exampleChange", { delta: deltaF.toFixed(1), from: cToF(exWorst.wbgt).toFixed(1), to: cToF(bestWorst.wbgt).toFixed(1), black: exBlack - bestBlack }))}</p>`;
+  el.hidden = false;
 }
 
 function setRiskCard(id, level) {
@@ -423,7 +496,7 @@ const SEV_FILL = ["#dcfce7", "#fef9c3", "#ffedd5", "#fee2e2", "#e5e7eb"];
 const SEV_STROKE = ["#15803d", "#a16207", "#c2410c", "#b91c1c", "#111827"];
 
 function renderChart() {
-  const scored = lastScored, best = lastBest, allowed = lastAllowed;
+  const scored = lastScored, best = lastBest, allowed = lastAllowed, decision = lastDecision;
   if (!scored) return;
   const p = profile();
   const aia = p.guideline === "aia";
@@ -460,8 +533,10 @@ function renderChart() {
     s += `<line x1="${L}" x2="${W - R}" y1="${y(l.f).toFixed(1)}" y2="${y(l.f).toFixed(1)}" stroke="${SEV_STROKE[l.sev]}" stroke-width="1.6" stroke-dasharray="6 4"/>`;
     s += `<text x="${W - R - 4}" y="${(y(l.f) - 4).toFixed(1)}" text-anchor="end" fill="${SEV_STROKE[l.sev]}" font-weight="700" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${l.f.toFixed(l.f % 1 ? 1 : 0)}°F</text>`;
   });
-  if (best) {
-    s += `<rect x="${x(best.start).toFixed(1)}" y="${T + 1}" width="${(bw * (best.end - best.start + 1)).toFixed(1)}" height="${H - T - B - 2}" fill="none" stroke="#15803d" stroke-width="3" rx="4"/>`;
+  // Only a "fits" decision gets an outline; a blocked window is never highlighted.
+  // The outline is neutral (dark slate), not green, so it does not imply every selected zone is green.
+  if (best && decision && decision.status === "fits") {
+    s += `<rect x="${x(best.start).toFixed(1)}" y="${T + 1}" width="${(bw * (best.end - best.start + 1)).toFixed(1)}" height="${H - T - B - 2}" fill="none" stroke="#475569" stroke-width="3" rx="4"/>`;
   }
   const pts = valF.map((v, i) => `${(x(i) + bw / 2).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   s += `<polyline points="${pts}" fill="none" stroke="#431407" stroke-width="2.5" stroke-linejoin="round"/>`;
@@ -479,7 +554,8 @@ function renderChart() {
     }
   });
   box.innerHTML = s + "</svg>";
-  const bestText = best ? `${fmtTime(scored[best.start].t)} - ${fmtTime(scored[best.end].t + 3600e3, false)}` : "";
+  const showBest = best && decision && decision.status === "fits";
+  const bestText = showBest ? `${fmtTime(scored[best.start].t)} - ${fmtTime(scored[best.end].t + 3600e3, false)}` : "";
   box.setAttribute("aria-label", STRINGS[state.lang][state.data.isReplay ? "chartAriaReplay" : "chartAria"](`${Math.round(Math.min(...valF))}°F`, `${Math.round(Math.max(...valF))}°F`, bestText));
 
   const levels = aia ? ["green", "yellow", "orange", "red", "black"] : ["low", "caution", "high", "extreme"];
@@ -499,20 +575,29 @@ const dfmt = (L, opts) => new Intl.DateTimeFormat(L === "es" ? "es-US" : "en-US"
 function sheetCtx(L, forText = false) {
   const S = STRINGS[L], p = profile();
   const preset = $("preset").value in S.presets ? $("preset").value : "custom";
-  const replay = !!state.data.isReplay;
+  const origin = planOrigin(state.data);
+  const replay = origin === "replay";
   const guideline = p.guideline === "aia"
     ? `${S.gl_aia}`
     : `${S.gl_osha} - ${S["wl_" + p.workload]}; ${p.acclimatized ? S.acclimatized : S.notAcclimatized}; ${S["cl_" + p.clothing]}`;
   const d = state.data;
+  // Localize the sample place name instead of passing the English SAMPLE_PLACE.name through.
+  const placeName = d.isSample ? S.samplePlace : d.place.label === "myLocation" ? `${S.myLocation} (${d.place.name})` : d.place.name;
+  // Origin note shown immediately after the title in each sheet and text language.
+  let originNote = null;
+  if (replay) originNote = S.sheetReplayNote;
+  else if (origin === "sample") originNote = S.sampleBanner;
+  else if (origin === "sampleFallback") originNote = S.forecastUnavailable;
+  else if (origin === "savedAfterError") originNote = S.savedAfterError;
   return {
-    S, L, aia: p.guideline === "aia", replay, duration: p.duration, water: hydrationPlan(p.duration),
+    S, L, aia: p.guideline === "aia", replay, origin, originNote, duration: p.duration, water: hydrationPlan(p.duration),
     date: (ms) => dfmt(L, { weekday: "long", year: "numeric", month: "long", day: "numeric" }).format(new Date(ms)),
     time: (ms) => dfmt(L, { hour: "numeric", minute: "2-digit" }).format(new Date(ms)),
     hour: (ms) => dfmt(L, { hour: "numeric" }).format(new Date(ms)),
-    place: d.place.label === "myLocation" ? `${S.myLocation} (${d.place.name})` : d.place.name,
+    place: placeName,
     activity: S.presets[preset], guideline,
     hours: `${hourLabel(p.earliest, L)} - ${hourLabel(p.latest, L)}`,
-    url: forText ? location.href : "",
+    url: forText ? shareUrl() : "",
   };
 }
 
@@ -525,7 +610,7 @@ function renderCoach() {
   const lab = (d) => dfmt(state.lang, { weekday: "short", month: "short", day: "numeric", ...(state.data.isReplay ? { year: "numeric" } : {}) }).format(new Date(d.first));
   sel.innerHTML = days.map((d) => `<option value="${d.key}">${escapeHtml(lab(d))}</option>`).join("");
   if (want) sel.value = want;
-  lastCoach = coachPlan(lastScored, { tz, day: sel.value, duration: p.duration, earliest: p.earliest, latest: p.latest });
+  lastCoach = coachPlan(lastScored, { tz, day: sel.value, duration: p.duration, earliest: p.earliest, latest: p.latest, guideline: p.guideline });
   $("coachSheet").innerHTML = sheetLangs().map((L) => sheetHtml(lastCoach, sheetCtx(L))).join("");
 }
 
@@ -533,26 +618,33 @@ function sheetHtml(plan, f) {
   const S = f.S, e = escapeHtml, wb = (h) => cToF(f.aia ? h.wbgt : h.effWbgt).toFixed(1);
   const pillL = (lv) => `<span class="pill ${lv}">${e(S["level_" + lv])}</span>`;
   const rule = (lv) => (f.aia ? S["aia_" + lv] : S["adv_" + lv]);
-  const inWin = (h) => plan.best && h.t >= plan.best.startT && h.t < plan.best.endT;
+  const dec = plan.decision;
+  const fits = dec && dec.status === "fits" && dec.recommended;
+  const inWin = (h) => fits && h.t >= dec.recommended.startT && h.t < dec.recommended.endT;
   const d = state.data;
   let win;
-  if (plan.best) {
-    const w = plan.worst;
-    win = `<div class="sh-window sev${SEVERITY[w.level]}"><div>${e(S.sheetWindow)}</div>
-      <div class="sh-big">${e(f.time(plan.best.startT))} - ${e(f.time(plan.best.endT))}</div>
+  if (fits) {
+    const w = dec.worst;
+    win = `<div class="sh-window sh-window-fit"><div>${e(S.sheetWindow)}</div>
+      <div class="sh-big">${e(f.time(dec.recommended.startT))} - ${e(f.time(dec.recommended.endT))}</div>
       <p>${e(S.worstHour)}: ${pillL(w.level)} ${e(f.hour(w.t))} · WBGT ${wb(w)}°F</p>
-      <p>${e(rule(w.level))}</p>
-      ${f.aia && f.duration > w.maxHours ? `<p><strong>${e(S.windowTooLong(w.maxHours))}</strong></p>` : ""}</div>`;
+      <p>${e(rule(w.level))}</p></div>`;
+  } else if (dec && (dec.status === "halt" || dec.status === "shorten" || dec.status === "overLimit")) {
+    const action = dec.status === "halt" ? S.decisionHalt : dec.status === "shorten" ? S.decisionShorten(dec.cap) : S.decisionOverLimit;
+    const w = dec.worst;
+    win = `<div class="sh-window sev${w ? SEVERITY[w.level] : 3}"><div>${e(S.sheetWindow)}</div>
+      <p><strong>${e(action)}</strong></p>
+      ${w ? `<p>${e(S.worstHour)}: ${pillL(w.level)} ${e(f.hour(w.t))} · WBGT ${wb(w)}°F</p><p>${e(rule(w.level))}</p>` : ""}</div>`;
   } else {
-    win = `<div class="sh-window sev3"><div>${e(S.sheetWindow)}</div><p><strong>${e(S.sheetNoWindow)}</strong></p></div>`;
+    const msg = dec && dec.status === "noFit" ? S.decisionNoFit : dec && dec.status === "unavailable" ? S.decisionUnavailable : S.sheetNoWindow;
+    win = `<div class="sh-window sev3"><div>${e(S.sheetWindow)}</div><p><strong>${e(msg)}</strong></p></div>`;
   }
   const strip = plan.rows.map((h) => `<li class="${h.level}${inWin(h) ? " best" : ""}"><b>${e(f.hour(h.t))}</b>${e(S["level_" + h.level])}<br>${wb(h)}°F</li>`).join("");
   const water = [S.waterLine(f.water), S.waterMax, f.aia ? S.waterAia : S.waterThirst];
   const src = d.isSample ? S.sourceSample : d.isReplay ? S.sourceReplay : sourceTextFor(S, d);
   return `<section class="sheet" lang="${f.L}" aria-label="${e(S.sheetTitle)} (${e(S["lang_" + f.L])})">
     <h4>${e(S.sheetTitle)}: ${e(f.date(plan.rows[0]?.t ?? Date.now()))}</h4>
-    ${f.replay ? `<p class="sh-replay">${e(S.sheetReplayNote)}</p>` : ""}
-    ${d.isSample ? `<p class="sh-replay">${e(S.sampleBanner)}</p>` : ""}
+    ${f.originNote ? `<p class="sh-replay">${e(f.originNote)}</p>` : ""}
     <dl><dt>${e(S.sheetPlace)}</dt><dd>${e(f.place)}</dd>
       <dt>${e(S.sheetActivity)}</dt><dd>${e(f.activity)} · ${f.duration} h</dd>
       <dt>${e(S.guideline)}</dt><dd>${e(f.guideline)}</dd>
@@ -585,18 +677,30 @@ function sourceTextFor(S, data) {
 }
 
 // ---------- URL sharing ----------
-function syncUrl() {
+/**
+ * Build the share URL for the current plan. One builder used by syncUrl, copy, prompt and Web Share.
+ * Sample modes serialize only sample=1 plus validated settings (never lat, lon, name or replay).
+ * Replay links always use replay=phx1990. Real forecast links stay tied to the rendered data.place.
+ */
+function shareUrl() {
   const p = profile();
   const q = new URLSearchParams({
     lang: state.lang, preset: $("preset").value, g: p.guideline, wl: p.workload,
     acc: p.acclimatized ? 1 : 0, cl: p.clothing, dur: p.duration, e: p.earliest, l: p.latest,
   });
-  if (state.data?.isReplay) q.set("replay", "phx1990");
-  else if (state.data?.isSample && !state.data?.fallbackFor) q.set("sample", "1");
-  else if (state.place) { q.set("lat", state.place.lat); q.set("lon", state.place.lon); q.set("name", state.place.name); }
+  const origin = planOrigin(state.data);
+  if (origin === "replay") q.set("replay", "phx1990");
+  else if (origin === "sample" || origin === "sampleFallback") q.set("sample", "1");
+  else if (state.data?.place && Number.isFinite(state.data.place.lat) && Number.isFinite(state.data.place.lon)) {
+    q.set("lat", state.data.place.lat); q.set("lon", state.data.place.lon); q.set("name", state.data.place.name);
+  }
   if ($("planDay").value) q.set("pd", $("planDay").value);
   if (state.sheetLangTouched) q.set("sl", $("sheetLang").value);
-  history.replaceState(null, "", `${location.pathname}?${q}${location.hash}`);
+  return `${location.pathname}?${q}${location.hash}`;
+}
+
+function syncUrl() {
+  history.replaceState(null, "", shareUrl());
 }
 
 // Own keys only: a shared link like ?lang=constructor or ?wl=toString must not match Object.prototype names.
@@ -639,6 +743,7 @@ async function doSearch() {
   const list = $("placeResults");
   list.hidden = true;
   if (query.length < 2) { setStatus(t("errGeo"), true); $("place").focus(); return; }
+  const seq = ++state.searchSeq; // supersede any in-flight search
   setStatus(t("searching"));
   setBusy(true);
   let results, pick;
@@ -646,15 +751,18 @@ async function doSearch() {
     ({ ranked: results, pick } = await searchPlaces(query, state.lang));
   } catch (e) {
     console.warn(e);
+    if (seq !== state.searchSeq) return; // a newer search superseded this one
     setBusy(false);
     setStatus(t("errNet"), true);
     return;
   }
+  if (seq !== state.searchSeq) return; // ignore superseded responses
   setBusy(false);
   if (!results.length) { list.hidden = true; setStatus(t("errGeo"), true); return; }
   setStatus("");
   if (pick) {
     list.hidden = true;
+    state.placeEdited = false;
     loadPlace(pick);
     return;
   }
@@ -663,6 +771,7 @@ async function doSearch() {
   setStatus(t("pickPlace").replace("{n}", results.length));
   list.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     list.hidden = true;
+    state.placeEdited = false;
     loadPlace(results[Number(b.dataset.i)]);
   }));
   list.querySelector("button")?.focus();
@@ -704,7 +813,7 @@ $("geoBtn").addEventListener("click", () => {
     { timeout: 10000, maximumAge: 600000 },
   );
 });
-$("sampleBtn").addEventListener("click", () => { state.place = null; state.urlDay = null; loadSample(); });
+$("sampleBtn").addEventListener("click", () => { state.place = null; state.urlDay = null; state.placeEdited = false; $("place").value = ""; loadSample(); });
 $("judgeDemoBtn").addEventListener("click", async () => {
   state.judgeDemo = true;
   state.urlDay = REPLAY.day;
@@ -731,10 +840,13 @@ $("coachPrintBtn").addEventListener("click", () => {
 window.addEventListener("afterprint", () => document.body.classList.remove("print-coach"));
 $("coachShareBtn").addEventListener("click", async () => {
   if (!lastCoach) return;
+  // Withhold expired output: after CACHE_STALE_MAX_MS the saved forecast is too old to share.
+  if (isForecastExpired()) { setStatus(t("expiredForecast"), true); $("refreshBtn").hidden = false; return; }
   const text = sheetLangs().map((L) => coachPlanText(lastCoach, STRINGS[L], sheetCtx(L, true))).join("\n\n- - -\n\n");
   const title = sheetLangs().map((L) => STRINGS[L].sheetTitle).join(" / ");
+  const url = shareUrl();
   try {
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title, text }); return; }
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title, text, url }); return; }
     await navigator.clipboard.writeText(text);
     setStatus(t("coachCopied"));
   } catch (e) {
@@ -745,9 +857,11 @@ $("coachShareBtn").addEventListener("click", async () => {
 $("retryBtn").addEventListener("click", () => { if (state.place) loadPlace(state.place); });
 $("refreshBtn").addEventListener("click", () => { if (state.place && !state.busy) loadPlace(state.place, { force: true }); });
 // A plan left open in a tab goes stale: refetch when the user comes back after an hour or more.
+// Recheck the saved-forecast age on resume; an expired copy is flagged for Refresh.
 document.addEventListener("visibilitychange", () => {
   const d = state.data;
   if (document.visibilityState !== "visible" || !d || state.busy || d.isReplay) return;
+  if (isForecastExpired(d)) { setStatus(t("expiredForecast"), true); $("refreshBtn").hidden = false; return; }
   if (Date.now() - d.fetchedAt < 3600e3) return;
   if (!d.isSample && state.place) loadPlace(state.place);
   else render();
@@ -765,12 +879,20 @@ $("acclUsual").addEventListener("change", () => { $("acclUsual").value = String(
 $("planForm").addEventListener("submit", (e) => {
   e.preventDefault();
   if (state.busy) return;
+  // An unsubmitted nonempty query in #place takes precedence over the current data on Build.
+  if (state.placeEdited && $("place").value.trim()) { doSearch(); return; }
   if (state.data) { render(true); return; }
   if ($("place").value.trim()) doSearch();
   else { setStatus(t("needPlace"), true); $("place").focus(); }
 });
+// Track unsubmitted edits on #place: typing a new query flags it until selection or mode change.
+$("place").addEventListener("input", () => {
+  state.placeEdited = $("place").value.trim().length > 0;
+  if (state.placeEdited && state.data) setStatus(t("pendingPlace"));
+});
 const REWORD_KEYS = ["refreshed", "errApi", "errOffline", "errNet", "needPlace", "errGeo", "errLocation", "errLocationOff", "errReplay",
-  "copied", "coachCopied", "searching", "locating", "loading", "refreshing", "replayLoading"];
+  "copied", "coachCopied", "searching", "locating", "loading", "refreshing", "replayLoading",
+  "pendingPlace", "forecastUnavailable", "savedAfterError", "expiredForecast"];
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
   state.lang = b.dataset.lang; fmtCache.clear(); applyLang(); if (state.data) syncUrl();
   if (state.data?.cachedAt && !$("refreshBtn").hidden) showCacheStatus();
@@ -783,13 +905,22 @@ document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("clic
   if (n && Object.values(STRINGS).some((S) => S.pickPlace.replace("{n}", n) === st)) setStatus(t("pickPlace").replace("{n}", n));
 }));
 $("shareBtn").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText(location.href); setStatus(t("copied")); }
-  catch { window.prompt(t("copyPrompt"), location.href); }
+  if (isForecastExpired()) { setStatus(t("expiredForecast"), true); $("refreshBtn").hidden = false; return; }
+  const url = shareUrl();
+  try { await navigator.clipboard.writeText(url); setStatus(t("copied")); }
+  catch { window.prompt(t("copyPrompt"), url); }
 });
-$("printBtn").addEventListener("click", () => { document.body.classList.remove("print-coach"); window.print(); });
+$("printBtn").addEventListener("click", () => {
+  if (isForecastExpired()) { setStatus(t("expiredForecast"), true); $("refreshBtn").hidden = false; return; }
+  document.body.classList.remove("print-coach"); window.print();
+});
 // Print the hour-by-hour table too: open closed <details> for printing, then restore.
+// Synchronous guard: an expired saved forecast is withheld from system print (Ctrl+P) too.
 let reopened = [];
-window.addEventListener("beforeprint", () => { reopened = [...document.querySelectorAll("details:not([open])")]; reopened.forEach((d) => { d.open = true; }); });
+window.addEventListener("beforeprint", () => {
+  if (isForecastExpired()) { setStatus(t("expiredForecast"), true); $("refreshBtn").hidden = false; }
+  reopened = [...document.querySelectorAll("details:not([open])")]; reopened.forEach((d) => { d.open = true; });
+});
 window.addEventListener("afterprint", () => { reopened.forEach((d) => { d.open = false; }); reopened = []; });
 
 // boot
@@ -803,7 +934,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
 }
 
 // Exposed for the headless test harness only.
-window.__heatwise = { state, render, profile, loadReplay, coach: () => lastCoach, cacheStatusText };
+window.__heatwise = { state, render, profile, loadReplay, coach: () => lastCoach, cacheStatusText, shareUrl, isForecastExpired, decision: () => lastDecision };
 
 // Evaluation & Failure-Mode Benchmark drawer. Loaded after the planner so the
 // first paint is not blocked; the module self-binds its controls on import.

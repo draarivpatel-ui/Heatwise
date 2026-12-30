@@ -18,7 +18,7 @@ The Nov 15 upgrade adds a deterministic benchmark beside the existing archived N
 | Localization | All drawer copy comes from `STRINGS`; language switching re-renders all five views and preserves state and focus. |
 | Screenshot | `docs/hero.png` was regenerated from the record-day replay. Current time formatters emit ASCII hyphens, and the captured 6 AM to 8 AM label has no long dash. All documentation PNGs were inspected. |
 | Offline | Cache version `hw-20` includes the evaluation modules, the Phoenix validation data and updated language strings. |
-| Tests | Full Node suite passing (371 checks; see README), comprising heat, docs, evaluation, evaluation DOM, robustness, lab, report, URL, self-test and static integrity checks. |
+| Tests | Full Node suite passing (see README), comprising heat, docs, evaluation, evaluation DOM, robustness, lab, report, URL, self-test, static integrity, planner decision, planner DOM, plan origin and validation coverage checks. |
 
 ## Evaluation
 
@@ -63,4 +63,4 @@ The benchmark measures reference agreement, not accuracy against an on-site mete
 
 ## Reproduce
 
-Run `npm test` for all 371 checks (88 heat + 4 docs + 279 node:test), `node scripts/run-evaluation.mjs --check` for thresholds and live probes with static limits explicitly documented, or `npm run eval:json` for full-precision results. Syntax checks cover every `.js` and `.mjs` file. No commit or push is part of this verification.
+Run `npm test` for the full Node suite, `node scripts/run-evaluation.mjs --check` for thresholds and live probes with static limits explicitly documented, or `npm run eval:json` for full-precision results. Syntax checks cover every `.js` and `.mjs` file. No commit or push is part of this verification.

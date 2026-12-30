@@ -755,26 +755,28 @@ test("coach plan edge cases: no window, whole-day hours, a forecast that spans t
 
 test("coach plan text: English and Spanish, every hour, the window, 911 and the replay label", () => {
   const scored = scoreHours(replayHours(DAY), AIA_PROFILE, REPLAY.place);
-  const plan = coachPlan(scored, { tz: DAY.tz, day: REPLAY.day, duration: 2, earliest: 6, latest: 21 });
+  const plan = coachPlan(scored, { tz: DAY.tz, day: REPLAY.day, duration: 2, earliest: 6, latest: 21, guideline: "aia" });
   for (const lang of ["en", "es"]) {
     const S = STRINGS[lang], f = fmtFor(lang, DAY.tz);
-    const txt = coachPlanText(plan, S, { ...f, place: DAY.name, activity: S.presets.football, guideline: S.gl_aia, aia: true, replay: true, duration: 2, water: hydrationPlan(2), url: "https://aariv.xyz/Heatwise/?replay=phx1990" });
+    const txt = coachPlanText(plan, S, { ...f, place: DAY.name, activity: S.presets.football, guideline: S.gl_aia, aia: true, originNote: S.sheetReplayNote, duration: 2, water: hydrationPlan(2), url: "https://aariv.xyz/Heatwise/?replay=phx1990" });
     assert.ok(txt.startsWith(S.sheetTitle), lang);
     assert.ok(txt.includes(S.sheetReplayNote), `${lang}: labelled as a historical replay`);
-    assert.ok(txt.includes(`${f.time(plan.best.startT)} - ${f.time(plan.best.endT)}`), `${lang}: window`);
+    assert.ok(plan.decision.status === "fits" && plan.decision.recommended, `${lang}: decision fits with a recommended interval`);
+    assert.ok(txt.includes(`${f.time(plan.decision.recommended.startT)} - ${f.time(plan.decision.recommended.endT)}`), `${lang}: window`);
     assert.ok(txt.includes("911"), `${lang}: 911`);
     assert.ok(txt.includes(S.aia_green), `${lang}: the window's AIA rule`);
     for (const h of plan.rows) assert.ok(txt.includes(f.time(h.t)), `${lang}: hour ${f.time(h.t)}`);
     assert.ok(txt.includes(S.level_black), `${lang}: black zone listed`);
     assert.ok(txt.includes("?replay=phx1990"));
   }
-  const es = coachPlanText(plan, STRINGS.es, { ...fmtFor("es", DAY.tz), place: DAY.name, activity: "x", guideline: "y", aia: true, replay: true, duration: 2, water: hydrationPlan(2) });
+  const es = coachPlanText(plan, STRINGS.es, { ...fmtFor("es", DAY.tz), place: DAY.name, activity: "x", guideline: "y", aia: true, originNote: STRINGS.es.sheetReplayNote, duration: 2, water: hydrationPlan(2) });
   for (const w of ["Green", "Black", "Safest", "Water", "Before practice"]) assert.ok(!es.includes(w), `Spanish text has no English "${w}"`);
   assert.match(es, /a\.\s?m\./, "Spanish times use a. m.");
-  // A too-long practice on a hot window gets the AIA cap warning.
-  const late = coachPlan(scored, { tz: DAY.tz, day: REPLAY.day, duration: 2, earliest: 13, latest: 17 });
-  const warn = coachPlanText(late, STRINGS.en, { ...fmtFor("en", DAY.tz), place: "", activity: "", guideline: "", aia: true, replay: true, duration: 2, water: hydrationPlan(2) });
-  assert.ok(warn.includes(STRINGS.en.windowTooLong(0)), "cap warning when the window is black (AIA: no outdoor workouts)");
+  // A too-long practice on a hot window gets the AIA cap decision (halt = black zone, no outdoor workouts).
+  const late = coachPlan(scored, { tz: DAY.tz, day: REPLAY.day, duration: 2, earliest: 13, latest: 17, guideline: "aia" });
+  const warn = coachPlanText(late, STRINGS.en, { ...fmtFor("en", DAY.tz), place: "", activity: "", guideline: "", aia: true, duration: 2, water: hydrationPlan(2) });
+  assert.ok(late.decision.status === "halt", "cap decision when the window is black (AIA: no outdoor workouts)");
+  assert.ok(warn.includes(STRINGS.en.decisionHalt), "localized halt action leads the text when the window is black");
 });
 
 test("page wiring: replay button sits above the form, coach plan card + print-only sheet CSS, zip removed", () => {
