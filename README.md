@@ -35,7 +35,7 @@ Originally built for **EurekaDev 2026** (earlier version), Coding Track, Problem
 2. Type your own town in **Where** (any U.S. place uses the National Weather Service grid). Switch **EN / ES** at the top; everything, including the Evaluation drawer and printed coach sheet, changes language.
 3. Run the tests (Node 18+, no install):
    ```bash
-   npm test                        # full Node suite, zero failures: 469 tests total = 88 (heat) + 4 (docs) + 377 (node:test: physics, lab, integrity-brief, DOM, self-tests, planner, validation, breaks/CSV/parent-view)
+   npm test                        # full Node suite, zero failures: 472 tests total = 88 (heat) + 4 (docs) + 380 (node:test: physics, lab, integrity-brief, DOM, self-tests, planner, validation, breaks/CSV/parent-view)
    npm run eval:check              # benchmark thresholds, five live probes and three documented study limits
    ```
    Optional browser checks (rate limits, offline, print) are listed under **Tests** below; GitHub Actions runs them on every push.

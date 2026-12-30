@@ -351,7 +351,7 @@ test("DOM: parentQuickView starts hidden and has aria-live", () => {
 test("DOM: breaks.js is modulepreloaded and in the service worker SHELL", () => {
   assert.ok(indexHtml.includes('rel="modulepreload" href="js/breaks.js"'), "modulepreload");
   assert.ok(swJs.includes("js/breaks.js"), "SW SHELL includes breaks.js");
-  assert.ok(swJs.includes("var VERSION = 'hw-25';"), "SW version is hw-25");
+  assert.ok(swJs.includes("var VERSION = 'hw-26';"), "SW version is hw-26");
 });
 
 test("DOM: app.js imports from breaks.js and wires the new buttons", () => {
@@ -382,4 +382,54 @@ test("DOM: no inline style attributes in index.html", () => {
 test("DOM: no em-dashes or en-dashes in breaks.js", () => {
   const src = fs.readFileSync(path.join(root, "js/breaks.js"), "utf8");
   assert.ok(!/[\u2013\u2014]/.test(src), "no em/en dashes in breaks.js");
+});
+
+// ---------- P1/P3 regression tests (fresh review of afd3db6) ----------
+
+test("regression P1: renderBreaks wraps buttons in div[role=listitem], zero button[role=listitem]", () => {
+  // app.js source must not contain a <button> with role="listitem" anywhere.
+  assert.ok(!/<button[^>]*role="listitem"/.test(appJs), "no <button role=listitem> in app.js source");
+  // The rendered template must wrap each button inside a <div role="listitem">.
+  assert.ok(appJs.includes('<div role="listitem"><button type="button"'), "buttons wrapped in div[role=listitem]");
+  // The breaks strip CSS must keep the wrapper div as a flex item so layout is unchanged.
+  const stylesCss = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  assert.ok(stylesCss.includes('.breaks-strip > [role="listitem"]'), "CSS keeps wrapper div as flex item");
+});
+
+test("regression P3: hourBreaks(null) and hourBreaks([null]) do not throw", () => {
+  assert.doesNotThrow(() => hourBreaks(null), "hourBreaks(null) does not throw");
+  assert.deepEqual(hourBreaks(null), [], "hourBreaks(null) returns []");
+  assert.doesNotThrow(() => hourBreaks([null]), "hourBreaks([null]) does not throw");
+  const result = hourBreaks([null]);
+  assert.equal(result.length, 1, "hourBreaks([null]) returns one safe entry");
+  assert.equal(result[0].water, false, "null item gets water=false");
+  assert.equal(result[0].rest, null, "null item gets rest=null");
+  assert.doesNotThrow(() => hourBreaks(undefined), "hourBreaks(undefined) does not throw");
+  assert.deepEqual(hourBreaks(undefined), [], "hourBreaks(undefined) returns []");
+  assert.doesNotThrow(() => hourBreaks("not-an-array"), "hourBreaks(string) does not throw");
+  assert.deepEqual(hourBreaks("not-an-array"), [], "hourBreaks(string) returns []");
+});
+
+test("regression P3: csvSafe neutralizes whitespace-padded and full-width triggers, preserves negative numbers", () => {
+  // Leading whitespace before a formula trigger is neutralized.
+  assert.equal(csvSafe("   =1"), "'   =1", "whitespace + = neutralized");
+  assert.equal(csvSafe("  +1"), "'  +1", "whitespace + + neutralized");
+  assert.equal(csvSafe("\t@cmd"), "'\t@cmd", "tab + @ neutralized");
+  // Full-width formula triggers are neutralized (U+FF1D, U+FF0B, U+FF0D, U+FF20).
+  assert.equal(csvSafe("\uFF1D1"), "'\uFF1D1", "full-width equals (U+FF1D) neutralized");
+  assert.equal(csvSafe("\uFF0B1"), "'\uFF0B1", "full-width plus (U+FF0B) neutralized");
+  assert.equal(csvSafe("\uFF0D1"), "'\uFF0D1", "full-width minus (U+FF0D) neutralized");
+  assert.equal(csvSafe("\uFF201"), "'\uFF201", "full-width at (U+FF20) neutralized");
+  assert.equal(csvSafe("  \uFF1D1"), "'  \uFF1D1", "whitespace + full-width equals neutralized");
+  // Valid negative finite numbers are preserved uncorrupted.
+  assert.equal(csvSafe(-2.5), "-2.5", "negative float preserved");
+  assert.equal(csvSafe(-10), "-10", "negative integer preserved");
+  assert.equal(csvSafe("-2.5"), "-2.5", "negative float string preserved");
+  assert.equal(csvSafe("-10"), "-10", "negative integer string preserved");
+  assert.equal(csvSafe(0), "0", "zero preserved");
+  assert.equal(csvSafe(42), "42", "positive number preserved");
+  // Existing ASCII trigger behavior is unchanged.
+  assert.equal(csvSafe("=cmd"), "'=cmd", "= still neutralized");
+  assert.equal(csvSafe("-cmd"), "'-cmd", "- prefix on non-numeric still neutralized");
+  assert.equal(csvSafe("@cmd"), "'@cmd", "@ still neutralized");
 });

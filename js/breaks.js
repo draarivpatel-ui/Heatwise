@@ -31,7 +31,9 @@ export function restBreakRule(level) {
  *   note   - a machine key for a special note: "noOutdoor" (black) | "overLimit" (OSHA over) | null
  */
 export function hourBreaks(scored, { guideline = "aia", duration = 2 } = {}) {
+  if (!Array.isArray(scored)) return [];
   return scored.map((h) => {
+    if (!h || typeof h !== "object") return { t: 0, level: "green", water: false, rest: null, note: null };
     const level = h.level;
     if (guideline === "aia") {
       if (level === "black") return { t: h.t, level, water: false, rest: null, note: "noOutdoor" };
@@ -56,11 +58,18 @@ export function csvCell(value) {
 
 /**
  * Neutralize spreadsheet formula injection: a cell starting with = + - @ or a tab/CR gets a
- * leading single quote so Excel/Sheets treats it as text, never a formula.
+ * leading single quote so Excel/Sheets treats it as text, never a formula. Also neutralizes
+ * leading whitespace before a trigger and full-width trigger characters (U+FF1D U+FF0B U+FF0D
+ * U+FF20). Valid negative finite numbers (e.g. -2.5, -10) are preserved uncorrupted.
  */
 export function csvSafe(value) {
   const s = String(value ?? "");
-  if (/^[=+\-@\t\r]/.test(s)) return "'" + s;
+  // Preserve valid negative finite numbers exactly (no leading whitespace, plain numeric format).
+  if (/^-\d+(\.\d+)?$/.test(s)) return s;
+  // Neutralize leading whitespace before ASCII formula triggers.
+  if (/^\s*[=+\-@\t\r]/.test(s)) return "'" + s;
+  // Neutralize full-width formula triggers (U+FF1D equals, U+FF0B plus, U+FF0D minus, U+FF20 at).
+  if (/^\s*[\uFF1D\uFF0B\uFF0D\uFF20]/.test(s)) return "'" + s;
   return s;
 }
 

@@ -457,11 +457,11 @@ function renderBreaks() {
     if (b.rest && b.note !== "noOutdoor") icons.push("&#9208;"); // pause
     if (b.note === "noOutdoor") icons.push("&#9940;"); // no-entry
     const hour = fmtTime(h.t, false);
-    return `<button type="button" class="${classes.join(" ")}" role="listitem" data-break-i="${i}"`
+    return `<div role="listitem"><button type="button" class="${classes.join(" ")}" data-break-i="${i}"`
       + ` aria-label="${escapeHtml(hour + ": " + t("level_" + b.level))}">`
       + `<span class="bk-hour">${escapeHtml(hour)}</span>`
       + `<span class="bk-icon" aria-hidden="true">${icons.join(" ")}</span>`
-      + `</button>`;
+      + `</button></div>`;
   }).join("");
   detail.hidden = true;
   detail.textContent = "";
