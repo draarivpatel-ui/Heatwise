@@ -586,7 +586,7 @@ export function csvTextCell(value) {
   const s = String(value ?? "");
   if (s === "") return "";
   let out = s.replace(/"/g, '""');
-  if (/^[\s\u0085\u180E\u200B\u200C\u200D\u2060\uFEFF]*[=+\-@\t\r]/.test(out)) out = "'" + out;
+  if (/^[\s\u0085\u180E\u200B\u200C\u200D\u2060\uFEFF]*[=+\-@\t\r\uFF1D\uFF0B\uFF0D\uFF20]/.test(out)) out = "'" + out;
   if (/[\r\n"]/.test(s) || s.includes(",") || out !== s) out = `"${out}"`;
   return out;
 }
@@ -775,7 +775,10 @@ export function runSelfTests() {
   });
   check("csv-injection", "CSV cells escape formula injection and quoting", () =>
     must(csvTextCell("=SUM(1,2)") === '"\'=SUM(1,2)"' && csvTextCell("+cmd") === '"\'+cmd"' &&
-      csvTextCell('say "hi"') === '"say ""hi"""' && csvTextCell("plain") === "plain", "escape failure", "formula cells prefixed"));
+      csvTextCell('say "hi"') === '"say ""hi"""' && csvTextCell("plain") === "plain" &&
+      csvTextCell("\uFF1D1+1") === "\"'\uFF1D1+1\"" && csvTextCell("\uFF0B1") === "\"'\uFF0B1\"" &&
+      csvTextCell("\uFF0D2") === "\"'\uFF0D2\"" && csvTextCell("\uFF20x") === "\"'\uFF20x\"",
+      "escape failure", "formula cells prefixed"));
   check("tamper", "Integrity digest verifies a clean brief and fails after one field is edited", () => {
     const spec = scenarioSpec("monsoon");
     const base = scoreDay(scenarioHours(spec));

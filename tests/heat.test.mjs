@@ -1172,6 +1172,32 @@ atests.push(["filtering an absent weather value leaves a timestamp gap that cann
   assert.equal(bestWindow(scored, 2), null);
 }]);
 
+atests.push(["fetchOpenMeteo clamps relative humidity to [0, 100] so a malformed rh cannot distort the BoM fallback", async () => {
+  // The NWS path (nwsHourly) enforces 0-100 on rh; the Open-Meteo path previously passed
+  // any finite rh through unclamped. A malformed rh=-50 or rh=150 would flow into scoreHours
+  // and the BoM fallback wbgtApprox(tC, rh) does not clamp, reading dangerously low.
+  const start = Date.UTC(2026, 6, 1, 8);
+  const fetchImpl = async () => ({ ok: true, json: async () => ({
+    timezone: "UTC", timezone_abbreviation: "UTC",
+    hourly: {
+      time: [start, start + 3600e3, start + 7200e3, start + 10800e3].map((t) => t / 1000),
+      temperature_2m: [40, 40, 40, 40],
+      relative_humidity_2m: [-50, 150, 50, null],
+    }
+  }) });
+  const forecast = await fetchOpenMeteo(0, 0, { fetchImpl });
+  // null rh is filtered out (not finite); -50 clamps to 0; 150 clamps to 100; 50 stays 50.
+  assert.equal(forecast.hours.length, 3, "null rh hour is filtered out");
+  assert.equal(forecast.hours[0].rh, 0, "rh=-50 clamps to 0");
+  assert.equal(forecast.hours[1].rh, 100, "rh=150 clamps to 100");
+  assert.equal(forecast.hours[2].rh, 50, "rh=50 unchanged");
+  // Verify the BoM fallback now produces a safe (non-distorted) WBGT at the clamped values.
+  const bomLow = estimateWbgt({ t: 0, tempC: 40, rh: forecast.hours[0].rh }, null);
+  const bomHigh = estimateWbgt({ t: 0, tempC: 40, rh: forecast.hours[1].rh }, null);
+  assert.ok(Number.isFinite(bomLow.wbgt) && Number.isFinite(bomHigh.wbgt), "BoM WBGT is finite at clamped rh");
+  assert.ok(bomHigh.wbgt > bomLow.wbgt, "higher clamped rh gives higher BoM WBGT (not inverted)");
+}]);
+
 for (const [name, fn] of atests) {
   try { await fn(); passed++; console.log("  ok  " + name); }
   catch (e) { console.error("  FAIL " + name + "\n       " + e.message); process.exitCode = 1; }

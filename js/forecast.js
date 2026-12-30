@@ -186,7 +186,7 @@ export async function fetchOpenMeteo(lat, lon, { fetchImpl = fetch, timeoutMs = 
   const hours = H.time.map((sec, i) => ({
     t: sec * 1000,
     tempC: H.temperature_2m[i],
-    rh: H.relative_humidity_2m[i],
+    rh: Number.isFinite(H.relative_humidity_2m[i]) ? Math.max(0, Math.min(100, H.relative_humidity_2m[i])) : H.relative_humidity_2m[i],
     radiation: H.shortwave_radiation?.[i] ?? undefined,
     wind10: H.wind_speed_10m?.[i] ?? undefined,
     pressure: H.surface_pressure?.[i] ?? undefined,

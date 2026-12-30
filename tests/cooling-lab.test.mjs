@@ -8,7 +8,7 @@ import {
   WORK_REST, WORK_REST_REGIMENS, workRestFor, hourHydration,
   LAB_PLACE, LAB_DAY_UTC, SCENARIOS, CUSTOM_RANGES, scenarioHours, scenarioSpec,
   hourMetrics, scoreDay, INTERVENTIONS, INTERVENTION_IDS, applyDeltas, applyIntervention,
-  compareIntervention, recommendWithinBudget, safeWindows,
+  compareIntervention, recommendWithinBudget, safeWindows, csvTextCell,
 } from "../js/cooling-lab.js";
 import { wetBulbTemp, heatIndexF, cToF, fToC, WORKLOADS, CLOTHING } from "../js/heat.js";
 
@@ -586,4 +586,21 @@ test("scenarioHours fails safely on null, undefined and non-object input", () =>
   assert.deepEqual(scenarioHours("extreme"), []);
   assert.deepEqual(scenarioHours(42), []);
   assert.deepEqual(scenarioHours(true), []);
+});
+
+test("csvTextCell: full-width formula leads (U+FF1D/FF0B/FF0D/FF20) are quote-prefixed", () => {
+  // Defense-in-depth: major spreadsheet apps do not execute full-width leads, but the audit
+  // brief lists these codepoints, so they get the same leading-quote treatment as ASCII.
+  // Results are wrapped in double quotes because the single-quote prefix changes the value.
+  assert.equal(csvTextCell("\uFF1D1+1"), "\"'\uFF1D1+1\"");       // full-width equals
+  assert.equal(csvTextCell("\uFF0B1+1"), "\"'\uFF0B1+1\"");       // full-width plus
+  assert.equal(csvTextCell("\uFF0D2.5"), "\"'\uFF0D2.5\"");       // full-width minus
+  assert.equal(csvTextCell("\uFF20SUM(1)"), "\"'\uFF20SUM(1)\""); // full-width at
+  // Also behind leading whitespace / ZWSP / BOM, matching the ASCII behavior.
+  assert.equal(csvTextCell(" \uFF1D1+1"), "\"' \uFF1D1+1\"");
+  assert.equal(csvTextCell("\u200B\uFF1D1+1"), "\"'\u200B\uFF1D1+1\"");
+  assert.equal(csvTextCell("\uFEFF\uFF0B1"), "\"'\uFEFF\uFF0B1\"");
+  // ASCII leads still work as before.
+  assert.equal(csvTextCell("=SUM(1,2)"), "\"'=SUM(1,2)\"");
+  assert.equal(csvTextCell("+cmd"), "\"'+cmd\"");
 });
