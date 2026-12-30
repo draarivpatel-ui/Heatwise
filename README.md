@@ -21,6 +21,9 @@ HeatWise turns a free weather forecast into a personal heat-safety plan for stud
 - **Shareable link and printable plan**, so a coach can send the whole team the same plan
 - **Works with no signal** after one online visit: a small service worker (`sw.js`) keeps the app's own files, and the last forecast for each place (saved in the browser, up to 3 hours old, always labelled with its age) still shows at a field or job site with no connection
 - **One-page coach plan** for any day in the plan: the safest practice window, an hour-by-hour flag strip, the rules for each flag that day, water, a before-practice checklist, and first aid. Print it (or save as PDF) in **English, Spanish, or both** (one page per language), or share it as plain text for a team chat
+- **Interactive water and rest-break timeline:** a tappable hour-by-hour strip shows when water breaks and rest breaks are needed under the current AIA zone or OSHA/NIOSH limit. Tap or focus any hour to see the exact rule (for example, orange zone: at least 4 minutes of rest every 15 minutes).
+- **Parent quick view:** a one-tap simplified view for parents and guardians shows a large GO / CAUTION / NO-GO banner, the safest practice window in plain language, and three clear action items, with no technical detail.
+- **CSV data export:** download the full 48-hour table (local time, air temperature, relative humidity, heat index, WBGT, risk level) as a formula-injection-safe CSV for spreadsheet analysis by coaches and athletic directors.
 - **One-click replay of Phoenix's record day** ("Replay Phoenix's record day (Jun 26, 1990)" at the top of the page): runs the archived Sky Harbor (KPHX) weather from the day Phoenix hit 122 °F, its all-time record, through the normal plan view, clearly labelled as a historical replay, so judges and coaches can see what HeatWise does on a dangerous day even when today's forecast is mild
 - **Urban cooling lab:** pick a brutal summer day (dry heatwave, humid monsoon surge, or a hot night, or set your own peak/dew point) and compare five cooling interventions, cool roofs, tree canopy, misting shelters, cooling centers, and a bundled package, against the same hour-by-hour physics. The lab reports the peak heat-index and WBGT drop in °F and °C, Danger-band and risk hours avoided, work minutes restored under ACGIH screening, cooling-access lift, and Danger hours avoided per `$100k`, with a budget-capped recommendation. A heat-action brief with a pure-JS SHA-256 integrity digest (JSON, CSV, Markdown, replay-verified in the page; a checksum, not a signature), a `#heat=` share bookmark, and 21 live self-tests are built in. Everything runs offline; unit rates are disclosed planning-model numbers, not measured city telemetry.
 
@@ -32,7 +35,7 @@ Originally built for **EurekaDev 2026** (earlier version), Coding Track, Problem
 2. Type your own town in **Where** (any U.S. place uses the National Weather Service grid). Switch **EN / ES** at the top; everything, including the Evaluation drawer and printed coach sheet, changes language.
 3. Run the tests (Node 18+, no install):
    ```bash
-   npm test                        # full Node suite, zero failures: 434 tests total = 88 (heat) + 4 (docs) + 342 (node:test: physics, lab, integrity-brief, DOM, self-tests, planner, validation)
+   npm test                        # full Node suite, zero failures: 469 tests total = 88 (heat) + 4 (docs) + 377 (node:test: physics, lab, integrity-brief, DOM, self-tests, planner, validation, breaks/CSV/parent-view)
    npm run eval:check              # benchmark thresholds, five live probes and three documented study limits
    ```
    Optional browser checks (rate limits, offline, print) are listed under **Tests** below; GitHub Actions runs them on every push.
@@ -169,6 +172,7 @@ js/evaluation-ui.js  the Evaluation drawer (recomputes every number live)
 js/cooling-lab.js  cooling lab: Stull wet bulb, scenarios, 5 interventions, comparator metrics,
                   SHA-256 integrity digest, CSV/Markdown export, #heat= codec, 21 self-tests
 js/cooling-lab-ui.js  the lab section (controls, SVG timeline, work/rest strip, brief panel)
+js/breaks.js      water/rest-break timeline rules, parent quick-view verdict, CSV export (pure functions)
 data/validation/  archived Phoenix data: nws-psr.json + openmeteo.json (NWS + Open-Meteo forecast snapshot, Dec 28, 2026), phx-heat-2023-07.json (July 2023 Sky Harbor archive), replay-phx-1990-06-26.json (Jun 26, 1990 replay)
 scripts/fetch-validation-data.mjs  re-downloads the validation data from the NWS, Open-Meteo and IEM
 scripts/run-evaluation.mjs  CLI for the deterministic benchmark suite
@@ -179,6 +183,7 @@ tests/cooling-lab.test.mjs  lab physics: Stull vs psychrometric solver, bounds, 
 tests/report.test.mjs     SHA-256 vs node:crypto oracle, canonical JSON, CSV escaping, digest verify + edit catch, codec
 tests/cooling-dom.test.mjs  lab DOM/i18n/CSS/service-worker wiring, disclosures, no-network and no-inline-style scans
 tests/selftest.test.mjs   the in-page runSelfTests() contract
+tests/breaks.test.mjs   water/rest-break rules, parent verdict, CSV export, DOM/i18n wiring
 tests/make_reference.py  regenerates the pywbgt/pvlib reference values in tests/fixtures/
 sw.js             service worker: offline copy of the app's own files (network first)
 tests/browser/           optional Chromium checks (429/offline, coach sheet, replay, full plan)

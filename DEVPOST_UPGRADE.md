@@ -17,8 +17,11 @@ The Nov 15 upgrade adds a deterministic benchmark beside the existing archived N
 | Limits | Five live probes and three explicitly documented study/provider limits replace unrelated success checks. Provider descriptions match the actual source labels and backup warning. |
 | Localization | All drawer copy comes from `STRINGS`; language switching re-renders all five views and preserves state and focus. |
 | Screenshot | `docs/hero.png` was regenerated from the record-day replay. Current time formatters emit ASCII hyphens, and the captured 6 AM to 8 AM label has no long dash. All documentation PNGs were inspected. |
-| Offline | Cache version `hw-24` includes the evaluation modules, the Phoenix validation data and updated language strings. |
-| Tests | Full Node suite passing (see README), comprising heat, docs, evaluation, evaluation DOM, robustness, lab, report, URL, self-test, static integrity, planner decision, planner DOM, plan origin and validation coverage checks. |
+| Offline | Cache version `hw-25` includes the evaluation modules, the breaks/CSV/parent-view module, the Phoenix validation data and updated language strings. |
+| Breaks timeline | Interactive hour-by-hour water/rest-break strip (`js/breaks.js` `hourBreaks()`) shows AIA rest minimums per zone and NIOSH water rules; tap/focus any hour for the exact rule. EN/ES parity. |
+| Parent quick view | One-tap simplified GO/CAUTION/NO-GO banner with safest window and three action items (`js/breaks.js` `parentVerdict()`), persisted as `?pv=1` in shared links. EN/ES parity. |
+| CSV export | Formula-injection-safe CSV download of the 48-hour table (`js/breaks.js` `planCsv()` + `csvSafe()`), localized headers, Blob download pattern. |
+| Tests | Full Node suite passing (see README), comprising heat, docs, evaluation, evaluation DOM, robustness, lab, report, URL, self-test, static integrity, planner decision, planner DOM, plan origin, validation coverage and breaks/CSV/parent-view checks. |
 
 ## Evaluation
 

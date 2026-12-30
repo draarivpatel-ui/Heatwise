@@ -163,10 +163,10 @@ test("planner DOM 14: CSS uses neutral outline for the selected window, not gree
 
 // ---------- sw.js ----------
 
-test("planner DOM 15: service worker cache bumped to hw-24 and covers all runtime files", () => {
-  assert.ok(swJs.includes("var VERSION = 'hw-24';"), "cache bumped to hw-24");
-  assert.ok(!swJs.includes("hw-23"), "old version gone");
-  for (const f of ["js/app.js", "js/plan.js", "js/validation.js", "js/validation-ui.js", "js/i18n.js", "js/heat.js", "js/forecast.js"]) {
+test("planner DOM 15: service worker cache bumped to hw-25 and covers all runtime files", () => {
+  assert.ok(swJs.includes("var VERSION = 'hw-25';"), "cache bumped to hw-25");
+  assert.ok(!swJs.includes("hw-24"), "old version gone");
+  for (const f of ["js/app.js", "js/plan.js", "js/validation.js", "js/validation-ui.js", "js/i18n.js", "js/heat.js", "js/forecast.js", "js/breaks.js"]) {
     assert.ok(swJs.includes(f), `SHELL includes ${f}`);
   }
   for (const f of ["replay-phx-1990-06-26.json", "nws-psr.json", "openmeteo.json", "phx-heat-2023-07.json"]) {
@@ -282,8 +282,8 @@ test("planner DOM 23: isForecastExpired imports CACHE_STALE_MAX_MS from forecast
   assert.ok(!fnMatch[0].includes("3 * 3600e3"), "no duplicated 3*3600e3 literal in function");
 });
 
-test("planner DOM 24: service worker VERSION is hw-24 and no stale hw-23 reference remains", () => {
-  assert.ok(swJs.includes("var VERSION = 'hw-24';"), "VERSION is hw-24");
-  assert.ok(!swJs.includes("hw-23"), "no hw-23 string remains in sw.js");
+test("planner DOM 24: service worker VERSION is hw-25 and no stale hw-24 reference remains", () => {
+  assert.ok(swJs.includes("var VERSION = 'hw-25';"), "VERSION is hw-25");
+  assert.ok(!swJs.includes("hw-24"), "no hw-24 string remains in sw.js");
   assert.ok(/VERSION = 'hw-\d+'/.test(swJs), "VERSION matches the hw-N pattern");
 });

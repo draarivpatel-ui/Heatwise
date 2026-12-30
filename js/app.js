@@ -11,6 +11,7 @@ import { renderValidation } from "./validation-ui.js";
 import { getForecastCached, zoneLabel, CACHE_STALE_MAX_MS } from "./forecast.js";
 import { searchPlaces } from "./places.js";
 import { REPLAY, replayHours, planDays, coachPlan, coachPlanText, dayKey, assessWindow, planOrigin } from "./plan.js";
+import { hourBreaks, planCsv, parentVerdict, restBreakRule } from "./breaks.js";
 import { codePointSlice } from "./text-utils.js";
 
 const $ = (id) => document.getElementById(id);
@@ -22,6 +23,7 @@ const state = {
   urlDay: null,          // plan day from a shared link (?pd=YYYY-MM-DD)
   sheetLangTouched: false,
   judgeDemo: false,
+  parentQuickView: false,
   placeEdited: false,    // the #place box has an unsubmitted query that takes precedence on Build
   searchSeq: 0,          // monotonic id; superseded search responses are ignored
 };
@@ -340,6 +342,8 @@ function render(scrollTo = false) {
   renderAccl();
   renderCoach();
   renderJudgeProof();
+  renderBreaks();
+  renderParentQuickView();
   syncUrl();
   if (scrollTo) {
     $("results").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -431,6 +435,83 @@ function renderJudgeProof() {
   note.textContent = fillText("judgeProofEngine", { hours: scored.length });
   note.hidden = false;
   renderDemoComparison(scored, p);
+}
+
+// ---------- interactive water/rest break timeline ----------
+function renderBreaks() {
+  const strip = $("breaksStrip");
+  const detail = $("breaksDetail");
+  if (!strip || !lastScored) return;
+  const p = profile();
+  const breaks = hourBreaks(lastScored, { guideline: p.guideline, duration: p.duration });
+  const tz = state.data?.tz;
+  strip.innerHTML = breaks.map((b, i) => {
+    const h = lastScored[i];
+    const classes = ["breaks-cell"];
+    if (b.note === "noOutdoor") classes.push("is-none");
+    else if (b.water && b.rest) classes.push("has-both");
+    else if (b.water) classes.push("has-water");
+    else if (b.rest) classes.push("has-rest");
+    const icons = [];
+    if (b.water) icons.push("&#128167;"); // water drop
+    if (b.rest && b.note !== "noOutdoor") icons.push("&#9208;"); // pause
+    if (b.note === "noOutdoor") icons.push("&#9940;"); // no-entry
+    const hour = fmtTime(h.t, false);
+    return `<button type="button" class="${classes.join(" ")}" role="listitem" data-break-i="${i}"`
+      + ` aria-label="${escapeHtml(hour + ": " + t("level_" + b.level))}">`
+      + `<span class="bk-hour">${escapeHtml(hour)}</span>`
+      + `<span class="bk-icon" aria-hidden="true">${icons.join(" ")}</span>`
+      + `</button>`;
+  }).join("");
+  detail.hidden = true;
+  detail.textContent = "";
+  strip.querySelectorAll("[data-break-i]").forEach((btn) => {
+    const show = () => {
+      const i = Number(btn.dataset.breakI);
+      const b = breaks[i];
+      const h = lastScored[i];
+      const parts = [`<strong>${escapeHtml(fmtTime(h.t))}</strong> - ${escapeHtml(t("level_" + b.level))}`];
+      if (b.note === "noOutdoor") parts.push(escapeHtml(t("breaksNoOutdoor")));
+      else {
+        if (b.water) parts.push(escapeHtml(t("breaksWater")));
+        if (b.rest) {
+          const restKey = "breaksR" + b.rest.slice(1); // "rest_3_20" -> "breaksRest_3_20"
+          parts.push(escapeHtml(t(restKey)));
+        }
+        if (b.note === "overLimit") parts.push(escapeHtml(t("breaksOverLimit")));
+      }
+      detail.innerHTML = parts.join(" · ");
+      detail.hidden = false;
+    };
+    btn.addEventListener("click", show);
+    btn.addEventListener("focus", show);
+  });
+}
+
+// ---------- parent/guardian quick view ----------
+function renderParentQuickView() {
+  const box = $("parentQuickView");
+  const btn = $("parentViewBtn");
+  if (!box || !btn) return;
+  box.hidden = !state.parentQuickView;
+  btn.setAttribute("aria-pressed", String(state.parentQuickView));
+  btn.textContent = state.parentQuickView ? t("parentViewExit") : t("parentViewBtn");
+  if (!state.parentQuickView || !lastScored || !lastDecision) return;
+  const p = profile();
+  const verdict = parentVerdict(lastDecision, lastScored, { guideline: p.guideline });
+  const banner = $("parentBanner");
+  banner.className = "parent-banner " + verdict.status;
+  banner.textContent = t("parent" + verdict.status.charAt(0).toUpperCase() + verdict.status.slice(1));
+  const win = $("parentWindow");
+  if (lastDecision.status === "fits" && lastDecision.recommended) {
+    win.textContent = `${t("parentWindowLabel")}: ${fmtTime(lastDecision.recommended.startT)} - ${fmtTime(lastDecision.recommended.endT, false)}`;
+    win.hidden = false;
+  } else {
+    win.hidden = true;
+  }
+  const actions = $("parentActions");
+  const key = verdict.status.charAt(0).toUpperCase() + verdict.status.slice(1);
+  actions.innerHTML = [1, 2, 3].map((n) => `<li>${escapeHtml(t(`parentAction${n}${key}`))}</li>`).join("");
 }
 
 /**
@@ -696,6 +777,7 @@ function shareUrl() {
   }
   if ($("planDay").value) q.set("pd", $("planDay").value);
   if (state.sheetLangTouched) q.set("sl", $("sheetLang").value);
+  if (state.parentQuickView) q.set("pv", "1");
   return `${location.pathname}?${q}${location.hash}`;
 }
 
@@ -711,6 +793,7 @@ function readUrl() {
   const q = new URLSearchParams(location.search);
   if (/^\d{4}-\d{2}-\d{2}$/.test(q.get("pd") || "")) state.urlDay = q.get("pd");
   if (["en", "es", "both"].includes(q.get("sl"))) { $("sheetLang").value = q.get("sl"); state.sheetLangTouched = true; }
+  if (q.get("pv") === "1") state.parentQuickView = true;
   if (own(STRINGS, q.get("lang"))) state.lang = q.get("lang");
   else if (!q.has("lang") && (navigator.language || "").toLowerCase().startsWith("es")) state.lang = "es";
   applyLang();
@@ -891,7 +974,7 @@ $("place").addEventListener("input", () => {
   if (state.placeEdited && state.data) setStatus(t("pendingPlace"));
 });
 const REWORD_KEYS = ["refreshed", "errApi", "errOffline", "errNet", "needPlace", "errGeo", "errLocation", "errLocationOff", "errReplay",
-  "copied", "coachCopied", "searching", "locating", "loading", "refreshing", "replayLoading",
+  "copied", "coachCopied", "csvCopied", "searching", "locating", "loading", "refreshing", "replayLoading",
   "pendingPlace", "forecastUnavailable", "savedAfterError", "expiredForecast"];
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
   state.lang = b.dataset.lang; fmtCache.clear(); applyLang(); if (state.data) syncUrl();
@@ -914,6 +997,32 @@ $("printBtn").addEventListener("click", () => {
   if (isForecastExpired()) { setStatus(t("expiredForecast"), true); $("refreshBtn").hidden = false; return; }
   document.body.classList.remove("print-coach"); window.print();
 });
+$("parentViewBtn").addEventListener("click", () => {
+  state.parentQuickView = !state.parentQuickView;
+  renderParentQuickView();
+  syncUrl();
+});
+$("csvBtn").addEventListener("click", () => {
+  if (isForecastExpired()) { setStatus(t("expiredForecast"), true); $("refreshBtn").hidden = false; return; }
+  if (!lastScored) return;
+  const p = profile();
+  const S = STRINGS[state.lang];
+  const csv = planCsv(lastScored, {
+    guideline: p.guideline,
+    headers: [S.csvColTime, S.csvColAirF, S.csvColRhPct, S.csvColHiF, S.csvColWbgtF, S.csvColLevel],
+    timeLabel: (ms) => fmtTime(ms),
+  });
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `heatwise-plan-${dayKey(lastScored[0].t, state.data?.tz)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  setStatus(t("csvCopied"));
+});
 // Print the hour-by-hour table too: open closed <details> for printing, then restore.
 // Synchronous guard: an expired saved forecast is withheld from system print (Ctrl+P) too.
 let reopened = [];
@@ -934,7 +1043,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
 }
 
 // Exposed for the headless test harness only.
-window.__heatwise = { state, render, profile, loadReplay, coach: () => lastCoach, cacheStatusText, shareUrl, isForecastExpired, decision: () => lastDecision };
+window.__heatwise = { state, render, profile, loadReplay, coach: () => lastCoach, cacheStatusText, shareUrl, isForecastExpired, decision: () => lastDecision, parentVerdict: () => lastDecision ? parentVerdict(lastDecision, lastScored, { guideline: profile().guideline }) : null };
 
 // Evaluation & Failure-Mode Benchmark drawer. Loaded after the planner so the
 // first paint is not blocked; the module self-binds its controls on import.

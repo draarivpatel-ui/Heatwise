@@ -41,6 +41,7 @@
   <link rel="modulepreload" href="js/evaluation-ui.js" />
   <link rel="modulepreload" href="js/cooling-lab.js" />
   <link rel="modulepreload" href="js/cooling-lab-ui.js" />
+  <link rel="modulepreload" href="js/breaks.js" />
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
@@ -147,6 +148,17 @@
       <p id="forecastMeta" class="muted small"></p>
       <p id="printSummary" class="print-only small"></p>
 
+      <div class="row no-print parent-view-row">
+        <button type="button" id="parentViewBtn" class="ghost" data-i18n="parentViewBtn" aria-pressed="false">Parent quick view</button>
+      </div>
+
+      <aside id="parentQuickView" class="card parent-quick" aria-live="polite" aria-labelledby="parentQuickTitle" hidden>
+        <h3 id="parentQuickTitle" data-i18n="parentViewBtn">Parent quick view</h3>
+        <div id="parentBanner" class="parent-banner"></div>
+        <p id="parentWindow" class="parent-window"></p>
+        <ul id="parentActions" class="parent-actions"></ul>
+      </aside>
+
       <div class="grid2">
         <article class="card risk-card" id="nowCard" aria-labelledby="nowTitle">
           <h3 id="nowTitle" data-i18n="nowTitle">This hour</h3>
@@ -176,6 +188,18 @@
           <div class="table-wrap" tabindex="0" role="region" aria-labelledby="chartTitle"><table id="hourTable"></table></div>
           <p id="nightNote" class="muted small" data-i18n="nightNote" hidden>* simple estimate at night/cloud: likely reads high (safer side)</p>
         </details>
+      </article>
+
+      <article class="card" aria-labelledby="breaksTitle">
+        <h3 id="breaksTitle" data-i18n="breaksTitle">Water & rest breaks, hour by hour</h3>
+        <p class="small muted" data-i18n="breaksIntro">Tap or focus any hour to see the water and rest-break rule for that hour's heat level.</p>
+        <div id="breaksStrip" class="breaks-strip" role="list"></div>
+        <p id="breaksDetail" class="breaks-detail small" aria-live="polite" hidden></p>
+        <ul class="legend small">
+          <li><span class="sw sw-break-water"></span><span data-i18n="breaksLegendWater">Water</span></li>
+          <li><span class="sw sw-break-rest"></span><span data-i18n="breaksLegendRest">Rest</span></li>
+          <li><span class="sw sw-break-none"></span><span data-i18n="breaksLegendNone">No outdoor activity</span></li>
+        </ul>
       </article>
 
       <div class="grid2">
@@ -227,6 +251,7 @@
       <div class="row actions no-print">
         <button type="button" id="shareBtn" class="ghost" data-i18n="shareBtn">Copy link to this plan</button>
         <button type="button" id="printBtn" class="ghost" data-i18n="printBtn">Print / save PDF</button>
+        <button type="button" id="csvBtn" class="ghost" data-i18n="csvBtn">Download CSV</button>
       </div>
     </section>
 
