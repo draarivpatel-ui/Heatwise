@@ -6,7 +6,7 @@
  * always labelled with its age). Old HeatWise caches are deleted on activate; other apps' caches on the same
  * domain are never touched. Bump VERSION whenever the SHELL list changes.
  */
-var VERSION = 'hw-23';
+var VERSION = 'hw-24';
 var CACHE = 'heatwise-' + VERSION;
 var SHELL = ['./', 'index.html', 'styles.css',
   'js/app.js', 'js/i18n.js', 'js/heat.js', 'js/plan.js', 'js/forecast.js', 'js/places.js', 'js/validation-ui.js', 'js/validation.js', 'js/evaluation.js', 'js/evaluation-ui.js', 'js/cooling-lab.js', 'js/cooling-lab-ui.js', 'js/text-utils.js',

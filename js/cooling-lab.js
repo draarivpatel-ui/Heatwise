@@ -186,6 +186,7 @@ export const CUSTOM_RANGES = { peakF: [90, 125], dewF: [45, 85], nightDropF: [4,
  * @returns [{hour, t, tempC, rh, radiation, wind10, pressure}]
  */
 export function scenarioHours(spec) {
+  if (!spec || typeof spec !== "object") return [];
   const mid = (spec.peakC + spec.minC) / 2, amp = Math.max(0, (spec.peakC - spec.minC) / 2);
   const hours = [];
   for (let h = 0; h < 24; h++) {

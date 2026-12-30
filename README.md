@@ -32,7 +32,7 @@ Originally built for **EurekaDev 2026** (earlier version), Coding Track, Problem
 2. Type your own town in **Where** (any U.S. place uses the National Weather Service grid). Switch **EN / ES** at the top; everything, including the Evaluation drawer and printed coach sheet, changes language.
 3. Run the tests (Node 18+, no install):
    ```bash
-   npm test                        # full Node suite, zero failures: heat + docs + node:test (physics, lab, integrity-brief, DOM, self-tests, planner, validation)
+   npm test                        # full Node suite, zero failures: 434 tests total = 88 (heat) + 4 (docs) + 342 (node:test: physics, lab, integrity-brief, DOM, self-tests, planner, validation)
    npm run eval:check              # benchmark thresholds, five live probes and three documented study limits
    ```
    Optional browser checks (rate limits, offline, print) are listed under **Tests** below; GitHub Actions runs them on every push.
@@ -294,7 +294,7 @@ Test tooling only (runs in CI, never shipped to users): Playwright (Apache-2.0) 
 
 ## Code provenance
 
-Artificial intelligence coding tools wrote most of the code and tests under Aariv's direction; every validation figure and benchmark score is deterministic and recomputed from the archived data by the test suite.
+AI coding tools wrote most of the code and tests under solo human direction. Every validation figure and benchmark score is deterministic and recomputed from the archived data by the test suite.
 
 ## License
 

@@ -17,7 +17,7 @@ The Nov 15 upgrade adds a deterministic benchmark beside the existing archived N
 | Limits | Five live probes and three explicitly documented study/provider limits replace unrelated success checks. Provider descriptions match the actual source labels and backup warning. |
 | Localization | All drawer copy comes from `STRINGS`; language switching re-renders all five views and preserves state and focus. |
 | Screenshot | `docs/hero.png` was regenerated from the record-day replay. Current time formatters emit ASCII hyphens, and the captured 6 AM to 8 AM label has no long dash. All documentation PNGs were inspected. |
-| Offline | Cache version `hw-20` includes the evaluation modules, the Phoenix validation data and updated language strings. |
+| Offline | Cache version `hw-24` includes the evaluation modules, the Phoenix validation data and updated language strings. |
 | Tests | Full Node suite passing (see README), comprising heat, docs, evaluation, evaluation DOM, robustness, lab, report, URL, self-test, static integrity, planner decision, planner DOM, plan origin and validation coverage checks. |
 
 ## Evaluation

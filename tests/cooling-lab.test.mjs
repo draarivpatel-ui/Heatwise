@@ -579,3 +579,11 @@ test("fToC/cToF keep custom scenario math consistent", () => {
   assert.ok(Math.abs(cToF(spec.peakC) - 110) < 0.01);
   assert.ok(Math.abs((spec.peakC - spec.minC) - 16 / 1.8) < 1e-9);
 });
+
+test("scenarioHours fails safely on null, undefined and non-object input", () => {
+  assert.deepEqual(scenarioHours(null), []);
+  assert.deepEqual(scenarioHours(undefined), []);
+  assert.deepEqual(scenarioHours("extreme"), []);
+  assert.deepEqual(scenarioHours(42), []);
+  assert.deepEqual(scenarioHours(true), []);
+});
