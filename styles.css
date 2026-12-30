@@ -139,9 +139,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 /* Interactive water/rest break timeline */
 .breaks-strip { display: flex; flex-wrap: nowrap; gap: 2px; overflow-x: auto; padding: 4px 0; margin: 8px 0; }
 .breaks-strip > [role="listitem"] { display: flex; flex: 0 0 auto; }
-.breaks-cell { flex: 0 0 auto; min-width: 44px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 2px; border: 2px solid var(--line); border-radius: 3px; background: #fff; cursor: pointer; font-size: 0.7rem; text-align: center; }
+.breaks-cell { flex: 0 0 auto; min-width: 44px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 2px; border: 2px solid var(--line); border-radius: 3px; background: #fff; cursor: pointer; font-size: 0.78rem; text-align: center; }
 .breaks-cell:hover, .breaks-cell:focus-visible { outline: 3px solid #2563eb; outline-offset: 1px; }
-.breaks-cell .bk-hour { font-weight: 700; font-size: 0.65rem; color: var(--muted); }
+.breaks-cell .bk-hour { font-weight: 700; font-size: 0.78rem; color: var(--muted); }
 .breaks-cell .bk-icon { font-size: 0.85rem; line-height: 1; }
 .breaks-cell.has-water { border-color: #2563eb; background: #dbeafe; }
 .breaks-cell.has-rest { border-color: #a16207; background: #fef9c3; }

@@ -351,7 +351,7 @@ test("DOM: parentQuickView starts hidden and has aria-live", () => {
 test("DOM: breaks.js is modulepreloaded and in the service worker SHELL", () => {
   assert.ok(indexHtml.includes('rel="modulepreload" href="js/breaks.js"'), "modulepreload");
   assert.ok(swJs.includes("js/breaks.js"), "SW SHELL includes breaks.js");
-  assert.ok(swJs.includes("var VERSION = 'hw-26';"), "SW version is hw-26");
+  assert.ok(swJs.includes("var VERSION = 'hw-27';"), "SW version is hw-27");
 });
 
 test("DOM: app.js imports from breaks.js and wires the new buttons", () => {
@@ -432,4 +432,32 @@ test("regression P3: csvSafe neutralizes whitespace-padded and full-width trigge
   assert.equal(csvSafe("=cmd"), "'=cmd", "= still neutralized");
   assert.equal(csvSafe("-cmd"), "'-cmd", "- prefix on non-numeric still neutralized");
   assert.equal(csvSafe("@cmd"), "'@cmd", "@ still neutralized");
+});
+
+test("regression: no .bk-*/.breaks-*/.parent-* font-size below 12px (0.75rem) in styles.css", () => {
+  // place_picker_qa.py fails any visible plan-page text under 12 px; keep every break-timeline
+  // and parent-view selector at or above 0.75rem (12 px at the 16 px root) so subpixel
+  // rounding can never dip under the threshold.
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const toPx = (raw) => {
+    const v = raw.trim().toLowerCase();
+    let m = v.match(/^([\d.]+)rem$/);
+    if (m) return parseFloat(m[1]) * 16;
+    m = v.match(/^([\d.]+)px$/);
+    if (m) return parseFloat(m[1]);
+    m = v.match(/^([\d.]+)pt$/);
+    if (m) return (parseFloat(m[1]) * 16) / 12;
+    return null;
+  };
+  const bad = [];
+  for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = rule[1].trim();
+    if (!/\.(bk-|breaks-|parent-)/.test(selector)) continue;
+    for (const decl of rule[2].matchAll(/font-size:\s*([^;]+)/g)) {
+      const px = toPx(decl[1]);
+      if (px === null) bad.push(`${selector} { font-size: ${decl[1].trim()} } (unparsed; use rem, px or pt)`);
+      else if (px < 12) bad.push(`${selector} { font-size: ${decl[1].trim()} } = ${px}px`);
+    }
+  }
+  assert.deepEqual(bad, [], "every .bk-*/.breaks-*/.parent-* font-size is at least 12px (0.75rem)");
 });
