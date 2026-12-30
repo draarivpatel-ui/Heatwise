@@ -351,7 +351,7 @@ test("DOM: parentQuickView starts hidden and has aria-live", () => {
 test("DOM: breaks.js is modulepreloaded and in the service worker SHELL", () => {
   assert.ok(indexHtml.includes('rel="modulepreload" href="js/breaks.js"'), "modulepreload");
   assert.ok(swJs.includes("js/breaks.js"), "SW SHELL includes breaks.js");
-  assert.ok(swJs.includes("var VERSION = 'hw-27';"), "SW version is hw-27");
+  assert.ok(swJs.includes("var VERSION = 'hw-28';"), "SW version is hw-28");
 });
 
 test("DOM: app.js imports from breaks.js and wires the new buttons", () => {

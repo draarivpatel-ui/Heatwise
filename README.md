@@ -19,7 +19,7 @@ HeatWise turns a free weather forecast into a personal heat-safety plan for stud
 - **Acclimatization planner** (NIOSH day-by-day build-up for people new to the heat)
 - **Warning signs and first aid** from OSHA and the NWS, in **English and Spanish**
 - **Shareable link and printable plan**, so a coach can send the whole team the same plan
-- **Works with no signal** after one online visit: a small service worker (`sw.js`, cache `hw-27`) keeps the app's own files, and the last forecast for each place (saved in the browser, up to 3 hours old, always labelled with its age) still shows at a field or job site with no connection
+- **Works with no signal** after one online visit: a small service worker (`sw.js`, cache `hw-28`) keeps the app's own files, and the last forecast for each place (saved in the browser, up to 3 hours old, always labelled with its age) still shows at a field or job site with no connection
 - **One-page coach plan** for any day in the plan: the safest practice window, an hour-by-hour flag strip, the rules for each flag that day, water, a before-practice checklist, and first aid. Print it (or save as PDF) in **English, Spanish, or both** (one page per language), or share it as plain text for a team chat
 - **Interactive water and rest-break timeline:** a tappable hour-by-hour strip shows when water breaks and rest breaks are needed under the current AIA zone or OSHA/NIOSH limit. Tap or focus any hour to see the exact rule (for example, orange zone: at least 4 minutes of rest every 15 minutes).
 - **Parent quick view:** a one-tap simplified view for parents and guardians shows a large GO / CAUTION / NO-GO banner, the safest practice window in plain language, and three clear action items, with no technical detail.
@@ -299,7 +299,7 @@ Test tooling only (runs in CI, never shipped to users): Playwright (Apache-2.0) 
 
 ## Code provenance
 
-AI coding tools wrote most of the code and tests under solo human direction. Every validation figure and benchmark score is deterministic and recomputed from the archived data by the test suite.
+AI coding tools wrote most of the code and tests. Every validation figure and benchmark score is deterministic and recomputed from the archived data by the test suite.
 
 ## License
 

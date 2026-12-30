@@ -533,7 +533,7 @@ export const STRINGS = {
     csvColHiF: "Heat index F",
     csvColWbgtF: "WBGT F",
     csvColLevel: "Level",
-    aiDisclosure: "AI coding tools wrote most of the code and tests under human direction.",
+    aiDisclosure: "AI coding tools wrote most of the code and tests.",
   },
   es: {
     "evaluationTitle": "Evaluación y límites del modelo",
@@ -1066,7 +1066,7 @@ export const STRINGS = {
     csvColHiF: "Índice calor F",
     csvColWbgtF: "WBGT °F",
     csvColLevel: "Nivel",
-    aiDisclosure: "Las herramientas de codificación con IA escribieron la mayor parte del código y las pruebas bajo dirección humana.",
+    aiDisclosure: "Herramientas de codificación con IA escribieron la mayor parte del código y las pruebas.",
   },
 };
 
