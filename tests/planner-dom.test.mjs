@@ -131,7 +131,8 @@ test("planner DOM 10: app.js uses planOrigin and a single shareUrl builder", () 
 
 test("planner DOM 11: app.js withholds expired forecasts from share, print and beforeprint", () => {
   assert.ok(appJs.includes("function isForecastExpired("), "isForecastExpired exists");
-  assert.ok(appJs.includes("3 * 3600e3"), "3 hour stale max used");
+  assert.ok(appJs.includes("CACHE_STALE_MAX_MS"), "CACHE_STALE_MAX_MS imported and used");
+  assert.ok(!appJs.includes("3 * 3600e3"), "no duplicated stale-max constant");
   assert.ok(appJs.includes("expiredForecast"), "expiredForecast status used");
 });
 
@@ -162,9 +163,9 @@ test("planner DOM 14: CSS uses neutral outline for the selected window, not gree
 
 // ---------- sw.js ----------
 
-test("planner DOM 15: service worker cache bumped to hw-22 and covers all runtime files", () => {
-  assert.ok(swJs.includes("var VERSION = 'hw-22';"), "cache bumped to hw-22");
-  assert.ok(!swJs.includes("hw-21"), "old version gone");
+test("planner DOM 15: service worker cache bumped to hw-23 and covers all runtime files", () => {
+  assert.ok(swJs.includes("var VERSION = 'hw-23';"), "cache bumped to hw-23");
+  assert.ok(!swJs.includes("hw-22"), "old version gone");
   for (const f of ["js/app.js", "js/plan.js", "js/validation.js", "js/validation-ui.js", "js/i18n.js", "js/heat.js", "js/forecast.js"]) {
     assert.ok(swJs.includes(f), `SHELL includes ${f}`);
   }
@@ -241,4 +242,48 @@ test("planner DOM 20: no local absolute paths in changed files", () => {
   ]) {
     for (const bp of badPaths) assert.ok(!src.includes(bp), `${name} has no local absolute path`);
   }
+});
+
+// ---------- P2 hardening regression tests (fresh independent review of 4a6495b) ----------
+
+test("planner DOM 21: renderDemoComparison guards lastBest before accessing .start/.end", () => {
+  const m = appJs.match(/function renderDemoComparison\([\s\S]*?\n}/);
+  assert.ok(m, "renderDemoComparison found");
+  const body = m[0];
+  // The early-return guard must include !lastBest before lastBest.start/.end are read.
+  assert.ok(body.includes("!lastBest"), "null guard on lastBest present");
+  const guardIdx = body.indexOf("!lastBest");
+  const accessIdx = body.indexOf("lastBest.start");
+  assert.ok(guardIdx >= 0 && accessIdx > guardIdx, "guard appears before lastBest.start access");
+});
+
+test("planner DOM 22: pill() and sheetHtml escape level before class-attribute interpolation", () => {
+  // pill(): level must be escaped inside the class attribute.
+  assert.ok(appJs.includes('class="pill ${escapeHtml(level)}"'), "pill() escapes level in class attr");
+  // sheetHtml pillL: lv must be escaped inside the class attribute.
+  assert.ok(appJs.includes('class="pill ${e(lv)}"'), "sheetHtml pillL escapes lv in class attr");
+  // sheetHtml strip: h.level must be escaped inside the class attribute.
+  assert.ok(appJs.includes('class="${e(h.level)}'), "sheetHtml strip escapes h.level in class attr");
+  // No raw unescaped level interpolation remains in a class attribute.
+  assert.ok(!appJs.includes('class="pill ${level}"'), "no raw level in pill class");
+  assert.ok(!appJs.includes('class="pill ${lv}"'), "no raw lv in pillL class");
+  assert.ok(!appJs.includes('class="${h.level}'), "no raw h.level in strip class");
+});
+
+test("planner DOM 23: isForecastExpired imports CACHE_STALE_MAX_MS from forecast.js", () => {
+  assert.ok(appJs.includes("CACHE_STALE_MAX_MS"), "CACHE_STALE_MAX_MS referenced in app.js");
+  // The import statement must pull it from forecast.js.
+  const importMatch = appJs.match(/import\s*\{[^}]*CACHE_STALE_MAX_MS[^}]*\}\s*from\s*"\.\/forecast\.js"/);
+  assert.ok(importMatch, "CACHE_STALE_MAX_MS imported from ./forecast.js");
+  // The function body must use the constant, not a duplicated literal.
+  const fnMatch = appJs.match(/function isForecastExpired\([\s\S]*?\n}/);
+  assert.ok(fnMatch, "isForecastExpired found");
+  assert.ok(fnMatch[0].includes("CACHE_STALE_MAX_MS"), "function uses the imported constant");
+  assert.ok(!fnMatch[0].includes("3 * 3600e3"), "no duplicated 3*3600e3 literal in function");
+});
+
+test("planner DOM 24: service worker VERSION is hw-23 and no stale hw-22 reference remains", () => {
+  assert.ok(swJs.includes("var VERSION = 'hw-23';"), "VERSION is hw-23");
+  assert.ok(!swJs.includes("hw-22"), "no hw-22 string remains in sw.js");
+  assert.ok(/VERSION = 'hw-\d+'/.test(swJs), "VERSION matches the hw-N pattern");
 });

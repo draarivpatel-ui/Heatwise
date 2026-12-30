@@ -8,7 +8,7 @@ import {
 } from "./heat.js";
 import { STRINGS, PRESETS } from "./i18n.js";
 import { renderValidation } from "./validation-ui.js";
-import { getForecastCached, zoneLabel } from "./forecast.js";
+import { getForecastCached, zoneLabel, CACHE_STALE_MAX_MS } from "./forecast.js";
 import { searchPlaces } from "./places.js";
 import { REPLAY, replayHours, planDays, coachPlan, coachPlanText, dayKey, assessWindow, planOrigin } from "./plan.js";
 import { codePointSlice } from "./text-utils.js";
@@ -124,7 +124,7 @@ function cacheStatusText(d = state.data, now = Date.now()) {
  */
 function isForecastExpired(d = state.data, now = Date.now()) {
   if (!d || d.isSample || d.isReplay || !d.cachedAt) return false;
-  return now - d.cachedAt > 3 * 3600e3; // CACHE_STALE_MAX_MS from forecast.js
+  return now - d.cachedAt > CACHE_STALE_MAX_MS;
 }
 function showCacheStatus() {
   const msg = cacheStatusText();
@@ -347,7 +347,7 @@ function render(scrollTo = false) {
   }
 }
 
-const pill = (level) => `<span class="pill ${level}">${escapeHtml(t("level_" + level))}</span>`;
+const pill = (level) => `<span class="pill ${escapeHtml(level)}">${escapeHtml(t("level_" + level))}</span>`;
 const advice = (level, aia) => (aia ? t("aia_" + level) : t("adv_" + level));
 
 /** Which weather source fed this plan (shown under the plan; see forecast.js). */
@@ -449,7 +449,7 @@ function renderDemoComparison(scored, p) {
   const example = idx3pm >= 0 && idx3pm + 1 < scored.length ? { start: idx3pm, end: idx3pm + 1 } : null;
   const exDecision = assessWindow(scored, example, { guideline: "aia", duration: 2 });
   const bestDecision = lastDecision;
-  if (!example || exDecision.status === "unavailable" || exDecision.status === "noFit" || bestDecision.status !== "fits" || !bestDecision.recommended) {
+  if (!example || !lastBest || exDecision.status === "unavailable" || exDecision.status === "noFit" || bestDecision.status !== "fits" || !bestDecision.recommended) {
     el.hidden = true; el.innerHTML = "";
     return;
   }
@@ -616,7 +616,7 @@ function renderCoach() {
 
 function sheetHtml(plan, f) {
   const S = f.S, e = escapeHtml, wb = (h) => cToF(f.aia ? h.wbgt : h.effWbgt).toFixed(1);
-  const pillL = (lv) => `<span class="pill ${lv}">${e(S["level_" + lv])}</span>`;
+  const pillL = (lv) => `<span class="pill ${e(lv)}">${e(S["level_" + lv])}</span>`;
   const rule = (lv) => (f.aia ? S["aia_" + lv] : S["adv_" + lv]);
   const dec = plan.decision;
   const fits = dec && dec.status === "fits" && dec.recommended;
@@ -639,7 +639,7 @@ function sheetHtml(plan, f) {
     const msg = dec && dec.status === "noFit" ? S.decisionNoFit : dec && dec.status === "unavailable" ? S.decisionUnavailable : S.sheetNoWindow;
     win = `<div class="sh-window sev3"><div>${e(S.sheetWindow)}</div><p><strong>${e(msg)}</strong></p></div>`;
   }
-  const strip = plan.rows.map((h) => `<li class="${h.level}${inWin(h) ? " best" : ""}"><b>${e(f.hour(h.t))}</b>${e(S["level_" + h.level])}<br>${wb(h)}°F</li>`).join("");
+  const strip = plan.rows.map((h) => `<li class="${e(h.level)}${inWin(h) ? " best" : ""}"><b>${e(f.hour(h.t))}</b>${e(S["level_" + h.level])}<br>${wb(h)}°F</li>`).join("");
   const water = [S.waterLine(f.water), S.waterMax, f.aia ? S.waterAia : S.waterThirst];
   const src = d.isSample ? S.sourceSample : d.isReplay ? S.sourceReplay : sourceTextFor(S, d);
   return `<section class="sheet" lang="${f.L}" aria-label="${e(S.sheetTitle)} (${e(S["lang_" + f.L])})">
